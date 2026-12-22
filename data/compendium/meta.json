@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-22T00:00:00.000Z",
+  "source": "Our Table original editorial retellings",
+  "categories": [
+    {
+      "category": "spells",
+      "count": 501
+    },
+    {
+      "category": "monsters",
+      "count": 735
+    },
+    {
+      "category": "items",
+      "count": 565
+    },
+    {
+      "category": "equipment",
+      "count": 196
+    },
+    {
+      "category": "feats",
+      "count": 202
+    },
+    {
+      "category": "backgrounds",
+      "count": 70
+    },
+    {
+      "category": "species",
+      "count": 25
+    },
+    {
+      "category": "classes",
+      "count": 14
+    },
+    {
+      "category": "glossary",
+      "count": 155
+    }
+  ],
+  "total": 2463,
+  "builtAt": "2026-12-22T00:00:00.000Z",
+  "editorial": "our-table-original-2026-12"
+}

@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+
+# Build outputs and release artifacts
+web/dist/
+install/
+release/
+OurTable-Server.exe
+*.tmp
+
+# Local data: accounts, tables, characters, chat and DM edits
+data/app.db
+data/app.db-wal
+data/app.db-shm
+data/app.db-journal
+data/app.db.bak*
+
+# Legacy/generated scraped-source working directories must never return
+data/compendium-en/
+data/raw/
+data/i18n/
+
+# Private artwork payload. Source repository ships no PNGs; art goes to Releases.
+web/public/img/
+web/public/bestiary/
+web/public/offline/
+data/bestiary-images.json
+data/bestiary-art.json
+data/compendium-art-manifest.json
+data/upscayl-images.json
+data/music-preview/
+
+# Android build products and signing secrets
+android/build/
+android/keystore/
+*.jks
+*.keystore
+*.apk
+
+# Logs, caches and editor noise
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+tmp/
+.env
+.env.*
+.venv/

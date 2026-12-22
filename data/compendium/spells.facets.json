@@ -1,0 +1,72 @@
+{
+  "sources": [
+    "Также включено в System Reference Document 5.2.1 как Арканический меч [Arcane Sword]",
+    "Также включено в System Reference Document 5.2.1 как Арканная длань [Arcane Hand]",
+    "Также включено в System Reference Document 5.2.1 как Великолепный особняк [Magnificent Mansion]",
+    "Также включено в System Reference Document 5.2.1 как Верный пёс [Faithful Hound]",
+    "Также включено в System Reference Document 5.2.1 как Ворожейская аура [Arcanist’s Magic Aura]",
+    "Также включено в System Reference Document 5.2.1 как Жуткий смех [Hideous Laughter]",
+    "Также включено в System Reference Document 5.2.1 как Кабинет Морденкайнена [Private Sanctum]",
+    "Также включено в System Reference Document 5.2.1 как Кислотная стрела [Acid Arrow]",
+    "Также включено в System Reference Document 5.2.1 как Ледяной шар [Freezing Sphere]",
+    "Также включено в System Reference Document 5.2.1 как Мгновенный вызов [Instant Summons]",
+    "Также включено в System Reference Document 5.2.1 как Ментальная связь [Telepathic Bond]",
+    "Также включено в System Reference Document 5.2.1 как Неудержимая пляска [Irresistible Dance]",
+    "Также включено в System Reference Document 5.2.1 как Парящий диск [Floating Disk]",
+    "Также включено в System Reference Document 5.2.1 как Потайной сундук [Secret Chest]",
+    "Также включено в System Reference Document 5.2.1 как Упругий шар [Resilient Sphere]",
+    "Также включено в System Reference Document 5.2.1 как Хихижина [Tiny Hut]",
+    "Также находится в System Reference Document 5.2.1",
+    "Arcana Unleashed",
+    "Eberron: Forge of the Artificer",
+    "Fizban's Treasury of Dragons",
+    "Forgotten Realms: Heroes of Faerun",
+    "Player's Handbook 2014",
+    "Player's Handbook 2024",
+    "Princes of the Apocalypse",
+    "Tasha's Cauldron of Everything",
+    "World of Warcraft",
+    "Xanathar's Guide to Everything"
+  ],
+  "level": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ],
+  "school": [
+    "Воплощение",
+    "Иллюзия",
+    "Некромантия",
+    "Ограждение",
+    "Очарование",
+    "Преобразование",
+    "Призыв",
+    "Прорицание"
+  ],
+  "class": [
+    "Артефактор",
+    "Бард",
+    "Волшебник",
+    "Друид",
+    "Жрец",
+    "Колдун",
+    "Маг",
+    "Охотник",
+    "Паладин",
+    "Пробудитель",
+    "Рыцарь смерти",
+    "Следопыт",
+    "Чародей",
+    "Чернокнижник"
+  ],
+  "tags": [
+    "Концентрация",
+    "Ритуал"
+  ]
+}

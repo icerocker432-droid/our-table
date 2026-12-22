@@ -1,0 +1,212 @@
+{
+  "tracks": [
+    {
+      "id": "tavern",
+      "title": "Таверна",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/tavern-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/tavern-music.mp3"
+        }
+      ]
+    },
+    {
+      "id": "town",
+      "title": "Город",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/town-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/town-music.mp3"
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "title": "Лес",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/forest-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/forest-music.mp3"
+        }
+      ]
+    },
+    {
+      "id": "camp",
+      "title": "Лагерь",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/camp-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/camp-music.mp3"
+        }
+      ]
+    },
+    {
+      "id": "dungeon",
+      "title": "Подземелье",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/dungeon-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/dungeon-music.mp3"
+        }
+      ]
+    },
+    {
+      "id": "mystery",
+      "title": "Тайна",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/mystery-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/mystery-music.mp3"
+        }
+      ]
+    },
+    {
+      "id": "water",
+      "title": "Вода",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/water-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/water-music.mp3"
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "title": "Бой",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/combat-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/combat-music.mp3"
+        },
+        {
+          "key": "percussion",
+          "title": "Ударные",
+          "file": "/music/combat-percussion.mp3"
+        }
+      ]
+    },
+    {
+      "id": "siege",
+      "title": "Осада",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/siege-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/siege-music.mp3"
+        },
+        {
+          "key": "percussion",
+          "title": "Ударные",
+          "file": "/music/siege-percussion.mp3"
+        }
+      ]
+    },
+    {
+      "id": "wedding",
+      "title": "Деревенская свадьба",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/wedding-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/wedding-music.mp3"
+        },
+        {
+          "key": "percussion",
+          "title": "Ударные",
+          "file": "/music/wedding-percussion.mp3"
+        }
+      ]
+    },
+    {
+      "id": "cemetery",
+      "title": "Кладбище",
+      "layers": [
+        {
+          "key": "ambience",
+          "title": "Эмбиент",
+          "file": "/music/cemetery-ambience.mp3"
+        },
+        {
+          "key": "music",
+          "title": "Музыка",
+          "file": "/music/cemetery-music.mp3"
+        },
+        {
+          "key": "percussion",
+          "title": "Колокол",
+          "file": "/music/cemetery-percussion.mp3"
+        }
+      ]
+    },
+    {
+      "id": "victory",
+      "title": "Победа",
+      "file": "/music/victory.mp3",
+      "once": true
+    },
+    {
+      "id": "tension",
+      "title": "Напряжение",
+      "file": "/music/tension.mp3",
+      "overlay": true
+    }
+  ]
+}

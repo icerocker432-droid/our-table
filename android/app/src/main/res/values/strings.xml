@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Our Table</string>
+
+    <string name="connect">Подключиться</string>
+    <string name="retry">Повторить</string>
+    <string name="change_server">Адрес сервера</string>
+    <string name="cancel">Отмена</string>
+    <string name="exit">Выйти</string>
+    <string name="exit_message">Закрыть приложение?</string>
+
+    <string name="error_title">Нет связи с сервером</string>
+    <string name="error_help">Проверьте, что компьютер включён, сервер запущен, а телефон находится в той же Wi-Fi сети. Если адрес компьютера изменился, введите новый.</string>
+    <string name="error_host">Сервер с таким адресом не найден. Проверьте IP-адрес компьютера.</string>
+    <string name="error_connect">Не удалось подключиться: сервер не запущен или порт закрыт.</string>
+    <string name="error_timeout">Сервер не ответил вовремя. Проверьте Wi-Fi и повторите попытку.</string>
+    <string name="error_http">Сервер ответил ошибкой HTTP %1$d.</string>
+    <string name="bad_url">Укажите адрес вида http://192.168.1.10:3000</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0D1017</color>
+    <color name="bg_soft">#FF12161F</color>
+    <color name="panel">#FF171C26</color>
+    <color name="line">#FF2A3242</color>
+    <color name="gold">#FFD9A441</color>
+    <color name="gold_soft">#FFF0C674</color>
+    <color name="text">#FFE9E7E2</color>
+    <color name="text_dim">#FFA9B2C1</color>
+    <color name="text_faint">#FF7B8496</color>
+    <color name="danger">#FFE0736C</color>
+    <color name="gold_dim">#FF8A6A2C</color>
+    <color name="ink">#FF1A1408</color>
+    <color name="ic_launcher_background">#FF060608</color>
+</resources>
