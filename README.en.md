@@ -10,6 +10,16 @@ cloud accounts or subscriptions.
 
 [Русский](README.md) | English
 
+## A note from the author
+
+I'm not a programmer. I made Our Table for myself and my friends so we could have a
+better table to play at. The code, writing, illustrations and builds were made with
+the help of neural networks: I came up with what the table should be like, tested it
+and kept working at it until it felt right.
+
+That's why the project is open, too: if Our Table is useful to you as well, I'd be
+glad of feedback, bug reports and help.
+
 ## Versions and artwork
 
 - **Public source code** — this repository. It does not contain the compendium's PNG
