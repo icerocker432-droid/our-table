@@ -29,7 +29,7 @@ glad of feedback, bug reports and help.
   functionality without compendium illustrations; the GM can upload their own via the
   article editor.
 - **Artwork edition v1.2.1** is published as a separate large release:
-  [Our Table v1.2.1 — full illustrated edition](https://github.com/icerocker432-droid/our-table/releases/tag/v1.2.1-artwork).
+  [Artwork Edition — Our Table v1.2.1](https://github.com/icerocker432-droid/our-table/releases/tag/artwork-v1.2.1).
   It includes Windows x64, Linux x64/ARM64 and Android with 2,463 illustrations, the same
   v1.2.1 code and updates through Releases. The artwork pack is licensed separately
   (see `LICENSE-ART.md`); use the no-art builds above for a smaller download.

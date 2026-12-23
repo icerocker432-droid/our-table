@@ -28,7 +28,7 @@
   функционал, но без иллюстраций в компендиуме; мастер может загрузить свои через
   редактор статьи.
 - **Artwork-издание v1.2.1** опубликовано отдельным большим релизом:
-  [Our Table v1.2.1 — полное издание с иллюстрациями](https://github.com/icerocker432-droid/our-table/releases/tag/v1.2.1-artwork).
+  [Artwork Edition — Our Table v1.2.1](https://github.com/icerocker432-droid/our-table/releases/tag/artwork-v1.2.1).
   Внутри Windows x64, Linux x64/ARM64 и Android с 2 463 иллюстрациями, тот же код
   v1.2.1 и обновления через Releases. Художественный пакет лицензируется отдельно
   (см. `LICENSE-ART.md`); для небольшого скачивания используйте no-art сборки выше.
