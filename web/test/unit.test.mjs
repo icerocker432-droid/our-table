@@ -17,6 +17,7 @@ import {
 import { rollFormula } from '../src/local/dice.ts';
 import { castingAbility, parseSpell, parseWeapon } from '../src/sheet-compendium.ts';
 import { weaponStats } from '../src/sheet-combat.ts';
+import { defaultFaceLabels, faceIndexForValue, MAX_VISUAL_DICE, rollItems } from '../src/dice3d/roll-items.ts';
 import {
   categories as compendiumCategories,
   record as compendiumRecord,
@@ -369,4 +370,66 @@ test('level-up rules: proficiency, hit points and feature tables', async () => {
   assert.equal(grantsAbilityScore(5), false);
   assert.equal(grantsEpicBoon(19), true);
   assert.equal(grantsEpicBoon(18), false);
+});
+
+test('3D dice items mirror factual rolls, dropped advantage die and d100 pair metadata', () => {
+  const roll = {
+    formula: '1d20+2d6+1d100',
+    mode: 'advantage',
+    total: 42,
+    text: 'synthetic',
+    natural20: false,
+    natural1: false,
+    terms: [
+      { type: 'dice', sign: 1, count: 2, sides: 20, rolls: [19, 4], keptIndexes: [0], kept: [19], dropped: [4], subtotal: 19 },
+      { type: 'dice', sign: 1, count: 2, sides: 6, rolls: [5, 2], keptIndexes: [0, 1], kept: [5, 2], subtotal: 7 },
+      { type: 'constant', sign: 1, value: 1, subtotal: 1 },
+      { type: 'dice', sign: 1, count: 1, sides: 100, rolls: [100], keptIndexes: [0], kept: [100], subtotal: 100 },
+    ],
+  };
+  const { items, total, truncated } = rollItems(roll);
+  assert.equal(total, 5);
+  assert.equal(truncated, 0);
+  assert.deepEqual(items.map((item) => [item.sides, item.value, item.dropped]), [
+    [20, 19, false],
+    [6, 5, false],
+    [6, 2, false],
+    [100, 100, false],
+    [20, 4, true],
+  ]);
+  assert.equal(items[3].skinSides, 100);
+  // An unsupported side count still visualizes the real rolled value on a token.
+  const odd = rollItems({ ...roll, terms: [{ type: 'dice', sign: 1, count: 1, sides: 7, rolls: [7], keptIndexes: [0], subtotal: 7 }] });
+  assert.deepEqual([odd.items[0].shape, odd.items[0].value, odd.items[0].tokenLabel], [6, 7, '7']);
+});
+
+test('3D dice tray caps gigantic pools, keeps scoring dice first and reports truncation', () => {
+  const rolls = Array.from({ length: 40 }, (_, index) => index + 1);
+  const keptIndexes = rolls.slice(0, 30).map((_, index) => index);
+  const huge = {
+    formula: '40d100', mode: 'normal', total: 1, natural20: false, natural1: false, text: 'synthetic', terms: [
+      { type: 'dice', sign: 1, count: 40, sides: 100, rolls, keptIndexes, subtotal: 1 },
+    ],
+  };
+  const { items, total, truncated } = rollItems(huge);
+  assert.equal(total, 40);
+  assert.equal(items.length, MAX_VISUAL_DICE);
+  assert.equal(truncated, 40 - MAX_VISUAL_DICE);
+  assert.ok(items.every((item) => !item.dropped));
+  assert.equal(items[0].value, 1);
+});
+
+test('every standard die maps each factual value to the face carrying that exact label', () => {
+  for (const shape of [4, 6, 8, 10, 12, 20]) {
+    const labels = defaultFaceLabels(shape);
+    assert.equal(labels.length, shape);
+    assert.equal(new Set(labels).size, shape);
+    for (let value = 1; value <= shape; value += 1) {
+      assert.equal(labels[faceIndexForValue(shape, value)], String(value), `d${shape} value ${value}`);
+    }
+  }
+  // Opposite cube sides must sum to seven, including the non-sequential order.
+  assert.deepEqual(defaultFaceLabels(6), ['1', '6', '2', '5', '3', '4']);
+  assert.equal(faceIndexForValue(6, 2), 2);
+  assert.equal(faceIndexForValue(6, 4), 5);
 });

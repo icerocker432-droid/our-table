@@ -178,18 +178,31 @@ export function attachSocket(io) {
       ack?.({ ok: true, message });
     });
 
-    socket.on('dice:roll', ({ sessionId, formula, mode = 'normal', label = '' } = {}, ack) => {
-      if (!activeMembership(sessionId)) return ack?.({ error: 'Вы не участник этой сессии' });
+    socket.on('dice:roll', ({ sessionId, formula, mode = 'normal', label = '', hidden = false } = {}, ack) => {
+      const member = activeMembership(sessionId);
+      if (!member) return ack?.({ error: 'Вы не участник этой сессии' });
       try {
         const roll = rollFormula(String(formula || '').slice(0, 80), { mode });
+        // Only a DM can make a roll private to the master's side of the table.
+        // For players the flag is ignored, never trusted as a way to write hidden data.
+        const dmOnly = member.role === 'dm' && hidden === true;
         const message = storeMessage({
           sessionId,
           userId: user.id,
           kind: 'roll',
           text: label ? `${label}: ${roll.text}` : roll.text,
-          meta: { roll, label },
+          meta: { roll, label, ...(dmOnly ? { dmOnly: true } : {}) },
         });
-        io.to(room(sessionId)).emit('message', message);
+        if (dmOnly) {
+          // Do not put a private roll in the public Socket.IO room at all: a
+          // player never receives its result, even transiently. Every open DM
+          // socket of this session gets it, so the master's tabs stay in sync.
+          for (const [socketId, entry] of presence.get(sessionId) ?? []) {
+            if (entry.role === 'dm') io.to(socketId).emit('message', message);
+          }
+        } else {
+          io.to(room(sessionId)).emit('message', message);
+        }
         ack?.({ ok: true, roll, message });
       } catch (error) {
         ack?.({ error: error.message });

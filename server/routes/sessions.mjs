@@ -231,7 +231,7 @@ sessionsRouter.get('/:id', loadMembership, (req, res) => {
     members: listMembers(req.session.id),
     characters: listCharacters(req.session.id, req.user.id, req.isDm),
     state: publicSessionState(getSessionState(req.session.id), req.isDm),
-    messages: listMessages(req.session.id),
+    messages: listMessages(req.session.id, req.isDm),
   });
 });
 
@@ -297,7 +297,7 @@ sessionsRouter.delete('/:id/members/:userId', loadMembership, (req, res) => {
   res.json({ ok: true, members: listMembers(req.session.id) });
 });
 
-function listMessages(sessionId, limit = 200) {
+function listMessages(sessionId, includeDmOnly = false, limit = 200) {
   const rows = plainAll(
     db
       .prepare(
@@ -309,19 +309,28 @@ function listMessages(sessionId, limit = 200) {
       .all(sessionId, limit),
   ).reverse();
 
-  return rows.map((row) => ({
-    id: row.id,
-    userId: row.user_id,
-    author: row.display_name || 'Система',
-    kind: row.kind,
-    text: row.text,
-    meta: row.meta ? JSON.parse(row.meta) : null,
-    createdAt: row.created_at,
-  }));
+  const messages = [];
+  for (const row of rows) {
+    const meta = row.meta ? JSON.parse(row.meta) : null;
+    // Private DM rolls stay in the history for the master only. This filter is
+    // applied in addition to the socket routing: reloading or opening
+    // /messages directly must never reveal them to a player.
+    if (meta?.dmOnly && !includeDmOnly) continue;
+    messages.push({
+      id: row.id,
+      userId: row.user_id,
+      author: row.display_name || 'Система',
+      kind: row.kind,
+      text: row.text,
+      meta,
+      createdAt: row.created_at,
+    });
+  }
+  return messages;
 }
 
 sessionsRouter.get('/:id/messages', loadMembership, (req, res) => {
-  res.json({ messages: listMessages(req.session.id) });
+  res.json({ messages: listMessages(req.session.id, req.isDm) });
 });
 
 sessionsRouter.get('/:id/state', loadMembership, (req, res) => {

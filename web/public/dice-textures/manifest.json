@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "format": "PNG",
+  "size": [
+    256,
+    256
+  ],
+  "description": "Default face skins for Our Table 3D dice. Numbers are drawn at runtime. Users can upload another square PNG for each die type.",
+  "files": {
+    "4": "d4.png",
+    "6": "d6.png",
+    "8": "d8.png",
+    "10": "d10.png",
+    "12": "d12.png",
+    "20": "d20.png",
+    "100": "d100.png"
+  }
+}

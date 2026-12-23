@@ -14,6 +14,7 @@ import { useLongPress } from '../hooks';
 import { useT } from '../i18n';
 import { newLocalId } from '../id';
 import { useSessionChannel } from '../realtime';
+import { loadDicePreferences } from '../dice-preferences';
 import { castingAbility } from '../sheet-compendium';
 import { itemKindOf, itemPriceOf, itemWeightOf, normalizeName, spellLevelOf } from '../sheet-picker';
 import { useAuth } from '../store';
@@ -352,7 +353,7 @@ export default function CharacterSheetPage() {
       try {
         let rolled: RollResult | undefined;
         if (character?.sessionId) {
-          const ack = await rollDice(formula, 'normal', label);
+          const ack = await rollDice(formula, 'normal', label, !loadDicePreferences().dmRollsVisible);
           if (ack.error) throw new Error(ack.error);
           rolled = ack.roll;
         }

@@ -24,6 +24,8 @@ import { AdventureTab } from './session/AdventureTab';
 import { ShopTab, shopsOf } from './session/Shop';
 import { MusicTab } from './session/Music';
 import { musicPlayer } from '../music/player';
+import { loadDicePreferences, saveDicePreferences } from '../dice-preferences';
+import type { DicePreferences } from '../dice-preferences';
 
 type TabKey = 'chat' | 'combat' | 'music' | 'shop' | 'adventure' | 'notes';
 type RollMode = 'normal' | 'advantage' | 'disadvantage';
@@ -44,6 +46,14 @@ export default function SessionView() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [tab, setTab] = useState<TabKey>('chat');
   const [sideOpen, setSideOpen] = useState(false);
+  const [dicePrefs, setDicePrefs] = useState<DicePreferences>(loadDicePreferences);
+  const updateDicePrefs = useCallback((patch: Partial<DicePreferences>) => {
+    setDicePrefs((current) => {
+      const next = { ...current, ...patch };
+      saveDicePreferences(next);
+      return next;
+    });
+  }, []);
 
   // Уходя со стола, глушим музыку: иначе она играет на других страницах.
   useEffect(
@@ -197,10 +207,10 @@ export default function SessionView() {
 
   const sendRoll = useCallback(
     async (formula: string, mode: RollMode, label?: string) => {
-      const ack = await channel.rollDice(formula, mode, label ?? '');
+      const ack = await channel.rollDice(formula, mode, label ?? '', isDm && !dicePrefs.dmRollsVisible);
       return ack.error ?? null;
     },
-    [channel.rollDice],
+    [channel.rollDice, dicePrefs.dmRollsVisible, isDm],
   );
 
   const copyCode = async () => {
@@ -390,6 +400,11 @@ export default function SessionView() {
                 currentUserId={user?.id ?? null}
                 connected={channel.connected}
                 onSend={sendMessage}
+                isDm={isDm}
+                showDice3d={dicePrefs.show3d}
+                dmRollsVisible={dicePrefs.dmRollsVisible}
+                onShowDice3dChange={(value) => updateDicePrefs({ show3d: value })}
+                onDmRollsVisibleChange={(value) => updateDicePrefs({ dmRollsVisible: value })}
               />
             )}
             {tab === 'combat' && (

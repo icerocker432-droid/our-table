@@ -60,7 +60,7 @@ export interface Message {
   author: string;
   kind: MessageKind;
   text: string;
-  meta: { roll?: RollResult; label?: string } | null;
+  meta: { roll?: RollResult; label?: string; dmOnly?: boolean } | null;
   createdAt: string;
 }
 

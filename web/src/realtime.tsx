@@ -124,10 +124,15 @@ export function useSessionChannel(sessionId: string | null, handlers: ChannelHan
           if (!socket || !sessionId) return resolve({ error: 'Нет соединения' });
           socket.emit('chat:send', { sessionId, text }, resolve);
         }),
-      rollDice: (formula: string, mode: 'normal' | 'advantage' | 'disadvantage' = 'normal', label = '') =>
-        new Promise<{ ok?: boolean; error?: string; roll?: RollResult }>((resolve) => {
-          if (!socket || !sessionId) return resolve({ error: 'Нет соединения' });
-          socket.emit('dice:roll', { sessionId, formula, mode, label }, resolve);
+    rollDice: (
+      formula: string,
+      mode: 'normal' | 'advantage' | 'disadvantage' = 'normal',
+      label = '',
+      hidden = false,
+    ) =>
+    new Promise<{ ok?: boolean; error?: string; roll?: RollResult }>((resolve) => {
+      if (!socket || !sessionId) return resolve({ error: 'Нет соединения' });
+      socket.emit('dice:roll', { sessionId, formula, mode, label, hidden: Boolean(hidden) }, resolve);
         }),
       updateState: (patch: Partial<SessionState>) =>
         new Promise<{ ok?: boolean; error?: string; state?: SessionState }>((resolve) => {

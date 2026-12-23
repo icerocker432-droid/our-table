@@ -22,6 +22,14 @@ the project can license them, subject to the applicable Stability AI licence ter
 the outputs. Some experimental previews under `data/music-preview/` are not part of the
 source release and may use different models/terms.
 
+## Dice face textures
+
+The square PNG face backgrounds in `web/public/dice-textures/` (`d4.png` … `d100.png`)
+were made for Our Table and are licensed under **CC BY-SA 4.0**. They are deliberately
+small interface assets, not part of the 2,463-image compendium artwork pack. Numbers are
+drawn at runtime. A PNG uploaded through the local texture picker belongs to its uploader,
+stays on that device in IndexedDB and is not distributed by the project.
+
 ## Name and logo
 
 The **Our Table** name, wordmark, application icon and original logo are project
