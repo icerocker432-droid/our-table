@@ -230,6 +230,67 @@ img {
   flex: 1;
 }
 
+.support-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 0.62rem;
+  border: 1px solid rgb(217 164 65 / 34%);
+  border-radius: 999px;
+  background: rgb(217 164 65 / 7%);
+  color: var(--gold-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.support-link:hover {
+  background: rgb(217 164 65 / 15%);
+  border-color: rgb(217 164 65 / 58%);
+  color: #ffe2a5;
+  text-decoration: none;
+}
+.support-link svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.support-link__external {
+  color: var(--text-faint);
+  font-size: 0.68rem;
+}
+.footer__support {
+  color: var(--gold-soft);
+  text-decoration: underline;
+  text-decoration-color: rgb(217 164 65 / 35%);
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.footer__support:hover {
+  color: #ffe2a5;
+  text-decoration-color: currentColor;
+}
+
+@media (max-width: 1100px) {
+  .support-link {
+    width: 32px;
+    padding: 0;
+  }
+  .support-link__label,
+  .support-link__external {
+    display: none;
+  }
+}
+
 .userchip {
   display: flex;
   align-items: center;
@@ -494,6 +555,9 @@ img {
 /* Very narrow phones: the topbar keeps the chip, the avatar and the logout
    button, and drops the long display name so nothing overflows sideways. */
 @media (max-width: 520px) {
+  .topbar .support-link {
+    display: none;
+  }
   .userchip .small {
     display: none;
   }

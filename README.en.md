@@ -54,6 +54,19 @@ cloud accounts or subscriptions.
   edits are stored in SQLite and can be reset.
 - Russian and English interface; Android offline mode for characters and adventures.
 
+## Support the project
+
+Our Table stays free and open. If you would like to help it grow, you can make a
+voluntary contribution via [Lava.top](https://app.lava.top/4212315326?donate=open).
+Support is not a subscription, unlocks no paid features and does not affect access
+to releases. Payment is handled by Lava.top under the platform's terms; the app
+never receives or stores payment details.
+
+The interface includes a “Support” link; on narrow screens it is available in the
+page footer. Forks can configure the address in `web/src/support.ts` or with
+`VITE_SUPPORT_URL` at client build time. The Lava.top API key is not part of the
+app or Git repository.
+
 ## Quick start from source
 
 You need Node.js **22.5+** (a current LTS release is recommended) and npm. Windows

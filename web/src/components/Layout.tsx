@@ -5,6 +5,7 @@ import { setMode, useMode } from '../mode';
 import { useAuth } from '../store';
 import { Button } from '../ui';
 import { LangSwitch } from './LangSwitch';
+import { SUPPORT_URL } from '../support';
 
 const initials = (name: string) =>
   name
@@ -81,6 +82,21 @@ export function Layout() {
         </nav>
 
         <div className="topbar__spacer" />
+        <a
+          className="support-link"
+          href={SUPPORT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t('Поддержать проект на Lava.top')}
+          aria-label={t('Поддержать проект на Lava.top')}
+          data-support-link="topbar"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 20.2 4.4 13A5.1 5.1 0 0 1 11.6 5.8l.4.4.4-.4A5.1 5.1 0 0 1 19.6 13Z" />
+          </svg>
+          <span className="support-link__label">{t('Поддержать')}</span>
+          <span className="support-link__external" aria-hidden="true">↗</span>
+        </a>
         <button
           type="button"
           className={`mode-chip ${local ? 'mode-chip--local' : 'mode-chip--server'}`}
@@ -133,6 +149,17 @@ export function Layout() {
               : inApp
                 ? t('· сервер {host}', { host: serverLabel() })
                 : ''}
+            {' · '}
+            <a
+              className="footer__support"
+              href={SUPPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t('Поддержать проект на Lava.top')}
+              data-support-link="footer"
+            >
+              {t('Поддержать проект на Lava.top')} ↗
+            </a>
           </span>
           <span>
             {t('Тексты статей — оригинальные пересказы Our Table. Названия и правила вдохновлены SRD 5.2.1')}{' '}

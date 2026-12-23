@@ -1431,4 +1431,6 @@ export const EN: Record<string, string> = {
   'Не удалось сохранить текстуру': 'Could not save the texture',
   'Возвращена стандартная текстура к{n}': 'Default d{n} texture restored',
   'Не удалось сбросить текстуру': 'Could not reset the texture',
+  'Поддержать': 'Support',
+  'Поддержать проект на Lava.top': 'Support the project on Lava.top',
 };

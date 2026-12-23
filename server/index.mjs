@@ -65,7 +65,7 @@ app.use((req, res, next) => {
 app.use(attachUser);
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, uptime: Math.round(process.uptime()), version: '1.2.0' });
+  res.json({ ok: true, uptime: Math.round(process.uptime()), version: '1.2.1' });
 });
 
 app.use('/api/auth', rateLimit({ windowMs: 60_000, max: 20 }), authRouter);
