@@ -292,6 +292,7 @@ export default function RecordDetail() {
   const [error, setError] = useState('');
   const [zoomImage, setZoomImage] = useState<string | null>(null);
   const [canEdit, setCanEdit] = useState(false);
+  const [canPublish, setCanPublish] = useState(false);
   const [editor, setEditor] = useState<ArticleEditor | null>(null);
   const [descriptionDraft, setDescriptionDraft] = useState('');
   const [damageTextDraft, setDamageTextDraft] = useState('');
@@ -322,9 +323,11 @@ export default function RecordDetail() {
       .customCompendium(false)
       .then((access) => {
         if (!cancelled) setCanEdit(Boolean(access.canEdit));
+        if (!cancelled) setCanPublish(Boolean(access.canPublish));
       })
       .catch(() => {
         if (!cancelled) setCanEdit(false);
+        if (!cancelled) setCanPublish(false);
       });
     return () => {
       cancelled = true;
@@ -437,7 +440,7 @@ export default function RecordDetail() {
       const updated = await api.saveCompendiumOverride(category, record.id, payload);
       setRecord(updated);
       setEditor(null);
-      notify(t('Изменения сохранены'), 'success');
+      notify(canPublish ? t('Изменения сохранены') : t('Правка сохранена в личном компендиуме'), 'success');
     } catch (caught) {
       setEditError(caught instanceof Error ? caught.message : t('Не удалось сохранить изменения'));
     } finally {
@@ -453,7 +456,12 @@ export default function RecordDetail() {
       const updated = await api.deleteCompendiumOverride(category, record.id);
       setRecord(updated);
       setEditor(null);
-      notify(t('Правки сброшены — открыта исходная статья'), 'success');
+      notify(
+        canPublish
+          ? t('Правки сброшены — открыта исходная статья')
+          : t('Личная правка сброшена — открыта исходная статья'),
+        'success',
+      );
     } catch (caught) {
       setEditError(caught instanceof Error ? caught.message : t('Не удалось сбросить правки'));
     } finally {
@@ -547,18 +555,26 @@ export default function RecordDetail() {
 
           {editBuiltIn && (
             <div className="record__edit-bar" aria-label={t('Редактирование статьи')}>
-              <span className="faint small">{t('Мастер может оформить статью под свой стол:')}</span>
+              <span className="faint small">
+                {canPublish
+                  ? t('Мастер может оформить статью под свой стол:')
+                  : t('Личная правка. Мастер увидит её при слиянии компендиумов:')}
+              </span>
               <div className="row" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
-                <Button size="sm" variant="ghost" onClick={() => openArticleEditor('image')}>
-                  {t('Изменить изображение')}
-                </Button>
+                {canPublish && (
+                  <Button size="sm" variant="ghost" onClick={() => openArticleEditor('image')}>
+                    {t('Изменить изображение')}
+                  </Button>
+                )}
                 <Button size="sm" variant="ghost" onClick={() => openArticleEditor('text')}>
                   {t('Редактировать текст')}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => openArticleEditor('damage')}>
                   {t('Урон и кубы')}
                 </Button>
-                {hasOverride && <Badge tone="gold">{t('изменено мастером')}</Badge>}
+                {hasOverride && (
+                  <Badge tone="gold">{canPublish ? t('изменено мастером') : t('ваша правка')}</Badge>
+                )}
               </div>
             </div>
           )}
@@ -721,7 +737,7 @@ export default function RecordDetail() {
           </section>
 </aside>
 </article>
-{editBuiltIn && (
+{editBuiltIn && canPublish && (
   <Modal
     open={editor === 'image'}
     title={t('Изменить изображение статьи')}
@@ -810,7 +826,11 @@ export default function RecordDetail() {
         rows={18}
         maxLength={20_000}
         style={{ minHeight: 360 }}
-        hint={t('До 20 000 символов. Текст видят все участники столов. Пустая строка разделяет абзацы.')}
+        hint={
+          canPublish
+            ? t('До 20 000 символов. Текст видят все участники столов. Пустая строка разделяет абзацы.')
+            : t('До 20 000 символов. Правка хранится только в вашем личном компендиуме и станет общей после одобрения мастером. Пустая строка разделяет абзацы.')
+        }
         onChange={(event) => setDescriptionDraft(event.target.value)}
       />
       {editError && <div className="notice notice--inline">{editError}</div>}

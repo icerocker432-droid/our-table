@@ -45,6 +45,7 @@ interface CompendiumOverride {
   damageText: string;
   damageDice: string;
   damageEdited?: boolean;
+  personal?: boolean;
   updatedAt?: string;
 }
 
@@ -108,6 +109,9 @@ function overrideFor(record: { category: string; id: string }): CompendiumOverri
 }
 
 function withEditedDamageParam(params: CompendiumSummary['params'], edit: CompendiumOverride) {
+  // Player proposals are sparse: an edit to description alone must not erase
+  // the factual damage fields. Server-side DM overrides have always applied both.
+  if (edit.personal && !edit.damageEdited) return params;
   if (!params?.some((param) => /^урон$/i.test(param.label ?? ''))) return params;
   return params
     .map((param) => (/^урон$/i.test(param.label ?? '') ? { ...param, text: edit.damageText } : param))
@@ -117,13 +121,14 @@ function withEditedDamageParam(params: CompendiumSummary['params'], edit: Compen
 function applyOverrideSummary(summary: CompendiumSummary): CompendiumSummary {
   const edit = overrideFor(summary);
   if (!edit) return summary;
+  const damageApplies = !edit.personal || Boolean(edit.damageEdited);
   return {
     ...summary,
     image: edit.image || summary.image,
     params: withEditedDamageParam(summary.params, edit),
-    damageText: edit.damageText,
-    damageDice: edit.damageDice,
-    damageEdited: Boolean(edit.damageEdited),
+    damageText: damageApplies ? edit.damageText : summary.damageText,
+    damageDice: damageApplies ? edit.damageDice : summary.damageDice,
+    damageEdited: damageApplies ? Boolean(edit.damageEdited) : summary.damageEdited,
     override: edit as unknown as Record<string, unknown>,
   };
 }
@@ -132,6 +137,7 @@ function applyOverrideRecord(record: CompendiumRecord): CompendiumRecord {
   const edit = overrideFor(record);
   if (!edit) return record;
   const customImage = Boolean(edit.image);
+  const damageApplies = !edit.personal || Boolean(edit.damageEdited);
   return {
     ...record,
     descriptionHtml: edit.descriptionHtml || record.descriptionHtml,
@@ -141,9 +147,9 @@ function applyOverrideRecord(record: CompendiumRecord): CompendiumRecord {
     image: edit.image || record.image,
     imageCredit: customImage ? undefined : record.imageCredit,
     params: withEditedDamageParam(record.params, edit),
-    damageText: edit.damageText,
-    damageDice: edit.damageDice,
-    damageEdited: Boolean(edit.damageEdited),
+    damageText: damageApplies ? edit.damageText : record.damageText,
+    damageDice: damageApplies ? edit.damageDice : record.damageDice,
+    damageEdited: damageApplies ? Boolean(edit.damageEdited) : record.damageEdited,
     override: edit as unknown as Record<string, unknown>,
   };
 }

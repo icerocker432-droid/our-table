@@ -122,6 +122,32 @@ CREATE TABLE IF NOT EXISTS compendium_overrides (
   updated_at       TEXT NOT NULL,
   PRIMARY KEY (category, record_id)
 );
+
+-- Per-user compendium workspace. Players prepare new articles and edits here;
+-- nothing in this table becomes visible to other users until a DM approves a
+-- merge proposal. Images are intentionally not stored in the personal layer.
+CREATE TABLE IF NOT EXISTS personal_compendium (
+  user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  records     TEXT NOT NULL DEFAULT '[]',
+  overrides   TEXT NOT NULL DEFAULT '[]',
+  updated_at  TEXT NOT NULL
+);
+
+-- Reviewable snapshots of a player's personal changes. A proposal belongs to
+-- one session, and each change inside it is approved or rejected separately.
+CREATE TABLE IF NOT EXISTS compendium_merge_proposals (
+  id          TEXT PRIMARY KEY,
+  session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  author_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  author_name TEXT NOT NULL DEFAULT '',
+  changes     TEXT NOT NULL DEFAULT '[]',
+  status      TEXT NOT NULL DEFAULT 'pending',
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL,
+  resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_compendium_merge_session ON compendium_merge_proposals(session_id, status);
+CREATE INDEX IF NOT EXISTS idx_compendium_merge_author ON compendium_merge_proposals(session_id, author_id);
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_characters_session ON characters(session_id);
 CREATE INDEX IF NOT EXISTS idx_characters_owner ON characters(owner_id);

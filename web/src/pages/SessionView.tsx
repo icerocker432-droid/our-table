@@ -12,6 +12,8 @@ import type {
   Character,
   Member,
   Message,
+  CompendiumMergeChange,
+  CompendiumMergeProposal,
   SessionState,
   SessionSummary,
 } from '../types';
@@ -26,6 +28,7 @@ import { MusicTab } from './session/Music';
 import { musicPlayer } from '../music/player';
 import { loadDicePreferences, saveDicePreferences } from '../dice-preferences';
 import type { DicePreferences } from '../dice-preferences';
+import { CompendiumMergeOffer, CompendiumMergeReview } from '../components/CompendiumMergeDialogs';
 
 type TabKey = 'chat' | 'combat' | 'music' | 'shop' | 'adventure' | 'notes';
 type RollMode = 'normal' | 'advantage' | 'disadvantage';
@@ -46,6 +49,14 @@ export default function SessionView() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [tab, setTab] = useState<TabKey>('chat');
   const [sideOpen, setSideOpen] = useState(false);
+  const [mergeOffer, setMergeOffer] = useState<{
+    needsMerge: boolean;
+    newCount: number;
+    editCount: number;
+    pendingCount?: number;
+  } | null>(null);
+  const [mergeProposals, setMergeProposals] = useState<CompendiumMergeProposal[]>([]);
+  const [mergeReviewOpen, setMergeReviewOpen] = useState(false);
   const [dicePrefs, setDicePrefs] = useState<DicePreferences>(loadDicePreferences);
   const updateDicePrefs = useCallback((patch: Partial<DicePreferences>) => {
     setDicePrefs((current) => {
@@ -117,6 +128,12 @@ export default function SessionView() {
     setState(next);
   }, []);
 
+  useEffect(() => {
+    setMergeOffer(null);
+    setMergeProposals([]);
+    setMergeReviewOpen(false);
+  }, [id]);
+
   const channel = useSessionChannel(session ? id : null, {
     onMessage: (message) => {
       setMessages((current) =>
@@ -124,6 +141,29 @@ export default function SessionView() {
       );
     },
     onState: handleState,
+    onCompendiumOffer: (payload) => {
+      if (payload.sessionId === id && payload.needsMerge) setMergeOffer(payload);
+    },
+    onCompendiumProposal: ({ sessionId, proposal }) => {
+      if (sessionId !== id) return;
+      setMergeProposals((current) => {
+        const found = current.some((entry) => entry.id === proposal.id);
+        return found ? current.map((entry) => (entry.id === proposal.id ? proposal : entry)) : [...current, proposal];
+      });
+      if (proposal.changes.some((change) => change.status === 'pending')) setMergeReviewOpen(true);
+    },
+    onCompendiumMergeResult: ({ sessionId, change, conflict }) => {
+      if (sessionId !== id) return;
+      if (conflict) notify(conflict, 'info');
+      else if (change.status === 'approved') {
+        notify(t('Мастер одобрил изменение: {title}', { title: change.title }), 'success');
+      } else if (change.status === 'rejected') {
+        notify(t('Мастер отклонил изменение: {title}', { title: change.title }), 'info');
+      }
+    },
+    onCompendiumChanged: ({ sessionId }) => {
+      if (sessionId === id) void api.customCompendium(true).catch(() => undefined);
+    },
     onKicked: () => {
       notify(t('Мастер удалил вас из этого стола'), 'error');
       navigate('/', { replace: true });
@@ -196,6 +236,37 @@ export default function SessionView() {
       notify(caught instanceof Error ? caught.message : t('Не удалось обновить отряд'), 'error');
     }
   }, [id, notify, t]);
+
+  const sendCompendiumMerge = useCallback(async () => {
+    return channel.proposeCompendium();
+  }, [channel.proposeCompendium]);
+
+  const decideCompendiumMerge = useCallback(
+    async (proposalId: string, changeId: string, decision: 'approved' | 'rejected'): Promise<{
+      ok?: boolean;
+      error?: string;
+      proposal?: CompendiumMergeProposal;
+      change?: CompendiumMergeChange;
+      applied?: boolean;
+      conflict?: string | null;
+    }> => {
+      const ack = await channel.decideCompendium(proposalId, changeId, decision);
+      const updated = ack.proposal;
+      if (ack.ok && updated) {
+        setMergeProposals((current) => {
+          const found = current.some((entry) => entry.id === updated.id);
+          return found ? current.map((entry) => (entry.id === updated.id ? updated : entry)) : [...current, updated];
+        });
+      }
+      return ack;
+    },
+    [channel.decideCompendium],
+  );
+
+  const mergePendingCount = mergeProposals.reduce(
+    (sum, proposal) => sum + proposal.changes.filter((change) => change.status === 'pending').length,
+    0,
+  );
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -366,6 +437,16 @@ export default function SessionView() {
         </div>
 
         <div className="table-head__actions">
+          {isDm && mergePendingCount > 0 && (
+            <Button
+              size="sm"
+              variant="subtle"
+              onClick={() => setMergeReviewOpen(true)}
+              data-merge-open
+            >
+              {t('Слияние компендиума ({n})', { n: mergePendingCount })}
+            </Button>
+          )}
           <Button
             className="table-head__side-toggle"
             size="sm"
@@ -562,6 +643,19 @@ export default function SessionView() {
           </div>
         </div>
       </Modal>
+      <CompendiumMergeOffer
+        offer={mergeOffer}
+        onSend={sendCompendiumMerge}
+        onDismiss={() => setMergeOffer(null)}
+      />
+      {isDm && (
+        <CompendiumMergeReview
+          open={mergeReviewOpen}
+          proposals={mergeProposals}
+          onDecide={decideCompendiumMerge}
+          onClose={() => setMergeReviewOpen(false)}
+        />
+      )}
     </div>
   );
 }

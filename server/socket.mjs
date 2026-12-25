@@ -4,6 +4,12 @@ import { db, getSessionState, now, plain, saveSessionState } from './db.mjs';
 import { rollFormula } from './lib/dice.mjs';
 import { newId } from './lib/util.mjs';
 import { publicSessionState } from './routes/sessions.mjs';
+import {
+  createOrRefreshProposal,
+  decideCompendiumChange,
+  getMergeOffer,
+  listPendingProposals,
+} from './compendium-merge.mjs';
 
 const room = (sessionId) => `session:${sessionId}`;
 
@@ -158,6 +164,16 @@ export function attachSocket(io) {
         role: member.role,
         state: publicSessionState(getSessionState(sessionId), member.role === 'dm'),
       });
+      // Connecting to a table is the trigger for a compendium merge offer.
+      // Only the player receives the offer; only DM sockets receive proposals.
+      if (member.role === 'dm') {
+        for (const proposal of listPendingProposals(sessionId)) {
+          socket.emit('compendium:proposal', { sessionId, proposal });
+        }
+      } else {
+        const offer = getMergeOffer(sessionId, user.id);
+        if (offer.needsMerge || offer.pendingCount) socket.emit('compendium:offer', { sessionId, ...offer });
+      }
     });
 
     socket.on('session:leave', ({ sessionId } = {}) => {
@@ -176,6 +192,70 @@ export function attachSocket(io) {
       const message = storeMessage({ sessionId, userId: user.id, kind: 'chat', text: clean });
       io.to(room(sessionId)).emit('message', message);
       ack?.({ ok: true, message });
+    });
+
+    socket.on('compendium:propose', ({ sessionId } = {}, ack) => {
+      const member = activeMembership(sessionId);
+      if (!member) return ack?.({ error: 'Вы не участник этой сессии' });
+      const result = createOrRefreshProposal(sessionId, user.id);
+      if (result.error) return ack?.({ error: result.error });
+      if (result.created) {
+        for (const [socketId, entry] of presence.get(sessionId) ?? []) {
+          if (entry.role === 'dm') {
+            io.to(socketId).emit('compendium:proposal', { sessionId, proposal: result.proposal });
+          }
+        }
+      }
+      ack?.({
+        ok: true,
+        created: Boolean(result.created),
+        newCount: result.newCount || 0,
+        editCount: result.editCount || 0,
+      });
+    });
+
+    socket.on('compendium:decide', ({ sessionId, proposalId, changeId, decision } = {}, ack) => {
+      const member = activeMembership(sessionId);
+      if (!member || member.role !== 'dm') {
+        return ack?.({ error: 'Одобрять слияние компендиума может только мастер этого стола' });
+      }
+      const result = decideCompendiumChange({
+        sessionId,
+        proposalId,
+        changeId,
+        decision,
+        masterId: user.id,
+      });
+      if (result.error) return ack?.({ error: result.error });
+
+      // Every open DM tab gets the updated queue; the author gets the decision.
+      for (const [socketId, entry] of presence.get(sessionId) ?? []) {
+        if (entry.role === 'dm') {
+          io.to(socketId).emit('compendium:proposal', { sessionId, proposal: result.proposal });
+        }
+        if (entry.userId === result.proposal.authorId) {
+          io.to(socketId).emit('compendium:merge-result', {
+            sessionId,
+            proposal: result.proposal,
+            change: result.change,
+            applied: result.applied,
+            conflict: result.conflict || null,
+          });
+        }
+      }
+      if (result.applied) {
+        io.to(room(sessionId)).emit('compendium:changed', {
+          sessionId,
+          by: user.display_name,
+        });
+      }
+      ack?.({
+        ok: true,
+        proposal: result.proposal,
+        change: result.change,
+        applied: result.applied,
+        conflict: result.conflict || null,
+      });
     });
 
     socket.on('dice:roll', ({ sessionId, formula, mode = 'normal', label = '', hidden = false } = {}, ack) => {

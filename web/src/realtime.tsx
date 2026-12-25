@@ -4,7 +4,14 @@ import { io, type Socket } from 'socket.io-client';
 import { isApp } from './bridge';
 import { getToken, isLocalMode, serverBase } from './mode';
 import { useAuth } from './store';
-import type { CharacterSheet, Message, RollResult, SessionState } from './types';
+import type {
+  CharacterSheet,
+  CompendiumMergeChange,
+  CompendiumMergeProposal,
+  Message,
+  RollResult,
+  SessionState,
+} from './types';
 
 const SocketContext = createContext<Socket | null>(null);
 
@@ -50,6 +57,22 @@ interface ChannelHandlers {
   onState?: (state: SessionState, by: string) => void;
   onCharacter?: (payload: { characterId: string; name: string; sheet: CharacterSheet; by: string }) => void;
   onKicked?: () => void;
+  onCompendiumOffer?: (payload: {
+    sessionId: string;
+    needsMerge: boolean;
+    newCount: number;
+    editCount: number;
+    pendingCount: number;
+  }) => void;
+  onCompendiumProposal?: (payload: { sessionId: string; proposal: CompendiumMergeProposal }) => void;
+  onCompendiumMergeResult?: (payload: {
+    sessionId: string;
+    proposal: CompendiumMergeProposal;
+    change: CompendiumMergeChange;
+    applied: boolean;
+    conflict: string | null;
+  }) => void;
+  onCompendiumChanged?: (payload: { sessionId: string; by?: string }) => void;
 }
 
 /**
@@ -97,6 +120,18 @@ export function useSessionChannel(sessionId: string | null, handlers: ChannelHan
     socket.on('character:updated', handleCharacter);
     socket.on('presence', handlePresence);
     socket.on('session:kicked', handleKicked);
+    const handleCompendiumOffer = (payload: Parameters<NonNullable<ChannelHandlers['onCompendiumOffer']>>[0]) =>
+      handlersRef.current.onCompendiumOffer?.(payload);
+    const handleCompendiumProposal = (payload: { sessionId: string; proposal: CompendiumMergeProposal }) =>
+      handlersRef.current.onCompendiumProposal?.(payload);
+    const handleCompendiumMergeResult = (payload: Parameters<NonNullable<ChannelHandlers['onCompendiumMergeResult']>>[0]) =>
+      handlersRef.current.onCompendiumMergeResult?.(payload);
+    const handleCompendiumChanged = (payload: { sessionId: string; by?: string }) =>
+      handlersRef.current.onCompendiumChanged?.(payload);
+    socket.on('compendium:offer', handleCompendiumOffer);
+    socket.on('compendium:proposal', handleCompendiumProposal);
+    socket.on('compendium:merge-result', handleCompendiumMergeResult);
+    socket.on('compendium:changed', handleCompendiumChanged);
 
     if (socket.connected) {
       setConnected(true);
@@ -112,6 +147,10 @@ export function useSessionChannel(sessionId: string | null, handlers: ChannelHan
       socket.off('character:updated', handleCharacter);
       socket.off('presence', handlePresence);
       socket.off('session:kicked', handleKicked);
+      socket.off('compendium:offer', handleCompendiumOffer);
+      socket.off('compendium:proposal', handleCompendiumProposal);
+      socket.off('compendium:merge-result', handleCompendiumMergeResult);
+      socket.off('compendium:changed', handleCompendiumChanged);
       setOnline([]);
       setConnected(false);
     };
@@ -143,6 +182,33 @@ export function useSessionChannel(sessionId: string | null, handlers: ChannelHan
         new Promise<{ ok?: boolean; error?: string }>((resolve) => {
           if (!socket) return resolve({ error: 'Нет соединения' });
           socket.emit('character:update', { characterId, sheet, name }, resolve);
+        }),
+      proposeCompendium: () =>
+        new Promise<{
+          ok?: boolean;
+          error?: string;
+          created?: boolean;
+          newCount?: number;
+          editCount?: number;
+        }>((resolve) => {
+          if (!socket || !sessionId) return resolve({ error: 'Нет соединения' });
+          socket.emit('compendium:propose', { sessionId }, resolve);
+        }),
+      decideCompendium: (
+        proposalId: string,
+        changeId: string,
+        decision: 'approved' | 'rejected',
+      ) =>
+        new Promise<{
+          ok?: boolean;
+          error?: string;
+          proposal?: CompendiumMergeProposal;
+          change?: CompendiumMergeChange;
+          applied?: boolean;
+          conflict?: string | null;
+        }>((resolve) => {
+          if (!socket || !sessionId) return resolve({ error: 'Нет соединения' });
+          socket.emit('compendium:decide', { sessionId, proposalId, changeId, decision }, resolve);
         }),
     }),
     [socket, sessionId],

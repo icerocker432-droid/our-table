@@ -355,8 +355,41 @@ export interface CompendiumSummary {
   score?: number;
   /** DM-authored homebrew record from `/api/compendium/custom`. */
   custom?: boolean;
+  /** Private player-authored draft awaiting a DM-approved merge. */
+  personal?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface CompendiumMergeField {
+  key: string;
+  label: string;
+  before: string | null;
+  after: string;
+}
+
+export interface CompendiumMergeChange {
+  id: string;
+  kind: 'new' | 'edit';
+  category: string;
+  recordId: string;
+  title: string;
+  fields: CompendiumMergeField[];
+  status: 'pending' | 'approved' | 'rejected' | 'conflict' | 'superseded';
+  error?: string;
+  decidedAt?: string;
+}
+
+export interface CompendiumMergeProposal {
+  id: string;
+  sessionId: string;
+  authorId: string;
+  authorName: string;
+  status: 'pending' | 'completed' | 'superseded';
+  changes: CompendiumMergeChange[];
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt?: string | null;
 }
 
 export interface CompendiumRecord extends CompendiumSummary {

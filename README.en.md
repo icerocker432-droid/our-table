@@ -64,6 +64,13 @@ glad of feedback, bug reports and help.
   feats, backgrounds, species, classes and glossary.
 - GM compendium editor: image, text, separate “Damage” and “Which dice to roll” fields;
   edits are stored in SQLite and can be reset.
+- **Personal player compendium with DM-approved merge.** Players create private articles
+  and propose edits to text, damage and dice formulas without changing the shared
+  compendium. On joining a table they are offered to send the differences to the DM. The
+  DM sees a live “Before / After” comparison **without images** and approves or rejects
+  each new entry and edit separately. Approved changes become shared on the server
+  immediately; rejected changes are not offered again until the player edits them. If
+  the DM already changed the same article, the conflict never overwrites the DM version.
 - Russian and English interface; Android offline mode for characters and adventures.
 
 ## Support the project

@@ -73,6 +73,7 @@ export function CustomCompendium({ onChanged }: CustomCompendiumProps) {
   const mode = useMode();
   const [records, setRecords] = useState<CompendiumRecord[]>([]);
   const [canEdit, setCanEdit] = useState(false);
+  const [canPublish, setCanPublish] = useState(true);
   const [loading, setLoading] = useState(mode !== 'local');
   const [error, setError] = useState('');
   const [editorOpen, setEditorOpen] = useState(false);
@@ -87,6 +88,7 @@ export function CustomCompendium({ onChanged }: CustomCompendiumProps) {
       const data = await api.customCompendium(force);
       setRecords(data.records);
       setCanEdit(data.canEdit);
+      setCanPublish(data.canPublish);
       setError('');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('Не удалось загрузить домашние статьи'));
@@ -101,6 +103,9 @@ export function CustomCompendium({ onChanged }: CustomCompendiumProps) {
   }, [mode]);
 
   if (mode === 'local') return null;
+  // DMs manage the shared library. A player's manager lists only their own
+  // drafts; published server articles remain visible in the normal compendium.
+  const listedRecords = canPublish ? records : records.filter((record) => record.personal);
 
   const openCreate = () => {
     setEditingId(null);
@@ -175,16 +180,18 @@ export function CustomCompendium({ onChanged }: CustomCompendiumProps) {
       <div className="row row--between" style={{ gap: '0.75rem', flexWrap: 'wrap' }}>
         <div>
           <h2 className="side-title" style={{ margin: 0 }}>
-            {t('Домашние статьи')}
-            <span className="faint small">{records.length}</span>
+            {canPublish ? t('Домашние статьи') : t('Личные статьи')}
+            <span className="faint small">{listedRecords.length}</span>
           </h2>
           <p className="faint small" style={{ margin: '0.25rem 0 0' }}>
-            {t('Свои монстры, предметы и правила. Их видят все участники сервера.')}
+            {canPublish
+              ? t('Свои монстры, предметы и правила. Их видят все участники сервера.')
+              : t('Ваши черновики. При подключении к столу их можно отправить мастеру на согласование — другие игроки их пока не видят.')}
           </p>
         </div>
         {canEdit && (
           <Button size="sm" variant="ghost" onClick={openCreate}>
-            {t('+ Своя статья')}
+            {canPublish ? t('+ Своя статья') : t('+ Личная статья')}
           </Button>
         )}
       </div>
@@ -195,15 +202,15 @@ export function CustomCompendium({ onChanged }: CustomCompendiumProps) {
         <p className="faint small" style={{ margin: '0.7rem 0 0' }}>
           {t('Загружаем…')}
         </p>
-      ) : records.length === 0 ? (
+      ) : listedRecords.length === 0 ? (
         <p className="faint small" style={{ margin: '0.7rem 0 0' }}>
-          {canEdit
+          {canPublish
             ? t('Пока ничего не добавлено. Создайте статью для своих противников, предметов или правил.')
-            : t('Мастер ещё не добавил домашние статьи.')}
+            : t('У вас пока нет личных статей. Создайте предмет, заклинание или другую запись — мастер сможет добавить её в общий компендиум после одобрения.')}
         </p>
       ) : (
         <div className="comp-list" style={{ marginTop: '0.7rem' }}>
-          {records.map((record) => (
+          {listedRecords.map((record) => (
             <div className="party-item" key={record.id}>
               <span className="party-item__name">
                 <Link to={`/compendium/${record.category}/${encodeURIComponent(record.slug)}`}>
@@ -214,7 +221,7 @@ export function CustomCompendium({ onChanged }: CustomCompendiumProps) {
                   {record.titleEn ? ` · ${record.titleEn}` : ''}
                 </span>
               </span>
-              {canEdit && (
+              {(canPublish || (canEdit && record.personal)) && (
                 <div className="row" style={{ gap: '0.25rem', flexWrap: 'nowrap' }}>
                   <Button size="sm" variant="subtle" onClick={() => openEdit(record)}>
                     {t('Изменить')}

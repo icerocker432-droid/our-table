@@ -21,6 +21,17 @@ import {
   validateInput,
 } from '../custom-compendium.mjs';
 import {
+  createPersonalRecord,
+  deletePersonalOverride,
+  deletePersonalRecord,
+  getPersonalOverride,
+  listPersonalOverrides,
+  listPersonalRecords,
+  savePersonalOverride,
+  updatePersonalRecord,
+  validatePersonalOverride,
+} from '../personal-compendium.mjs';
+import {
   deleteOverride,
   getOverride,
   listOverrides,
@@ -113,17 +124,45 @@ compendiumRouter.get('/search', (req, res) => {
 });
 
 compendiumRouter.get('/custom', (req, res) => {
-  res.json({ records: listCustomRecords(), overrides: listOverrides(), canEdit: canAuthor(req.user.id) });
+  const canPublish = canAuthor(req.user.id);
+  const sharedRecords = listCustomRecords();
+  if (canPublish) {
+    return res.json({
+      records: sharedRecords,
+      overrides: listOverrides(),
+      canEdit: true,
+      canPublish: true,
+      scope: 'shared',
+    });
+  }
+  // A player gets the public library plus their own private edits. Nothing from
+  // other players' personal layers is ever returned here.
+  res.json({
+    records: [...sharedRecords, ...listPersonalRecords(req.user.id)],
+    overrides: [...listOverrides(), ...listPersonalOverrides(req.user.id)],
+    canEdit: true,
+    canPublish: false,
+    scope: 'personal',
+  });
 });
 
 // Edits to bundled records are stored separately and merged on the client.
-// Any DM may edit; players only ever receive read access.
+// DMs publish to the shared layer; players save private proposals.
 compendiumRouter.put('/overrides/:category/:id', (req, res) => {
-  if (!canAuthor(req.user.id)) return res.status(403).json({ error: 'Изменять компендиум может только Мастер' });
   const { category, id } = req.params;
   if (!isCategory(category)) return badRequest(res, 'Неизвестный раздел');
   const base = loadCategory(category).find((record) => record.id === id);
   if (!base) return res.status(404).json({ error: 'Запись компендиума не найдена' });
+  if (!canAuthor(req.user.id)) {
+    const checkedPersonal = validatePersonalOverride(
+      req.body || {},
+      getPersonalOverride(req.user.id, category, id),
+    );
+    if (checkedPersonal.error) return badRequest(res, checkedPersonal.error);
+    return res.json({
+      override: savePersonalOverride(req.user.id, category, id, checkedPersonal.values),
+    });
+  }
   // An override row is sparse. On its first save inherit factual seeded damage
   // from the bundled article, otherwise editing only the text would hide it.
   const existing = getOverride(category, id) || {
@@ -139,15 +178,20 @@ compendiumRouter.put('/overrides/:category/:id', (req, res) => {
 });
 
 compendiumRouter.delete('/overrides/:category/:id', (req, res) => {
-  if (!canAuthor(req.user.id)) return res.status(403).json({ error: 'Изменять компендиум может только Мастер' });
   if (!isCategory(req.params.category)) return badRequest(res, 'Неизвестный раздел');
+  if (!canAuthor(req.user.id)) {
+    deletePersonalOverride(req.user.id, req.params.category, req.params.id);
+    return res.json({ ok: true });
+  }
   deleteOverride(req.params.category, req.params.id);
   res.json({ ok: true });
 });
 
 compendiumRouter.post('/custom', (req, res) => {
   if (!canAuthor(req.user.id)) {
-    return res.status(403).json({ error: 'Добавлять статьи может только Мастер' });
+    const checked = createPersonalRecord(req.user.id, req.body);
+    if (checked.error) return badRequest(res, checked.error);
+    return res.status(201).json({ record: checked.record });
   }
   const checked = validateInput(req.body);
   if (checked.error) return badRequest(res, checked.error);
@@ -156,7 +200,10 @@ compendiumRouter.post('/custom', (req, res) => {
 
 compendiumRouter.put('/custom/:id', (req, res) => {
   if (!canAuthor(req.user.id)) {
-    return res.status(403).json({ error: 'Изменять статьи может только Мастер' });
+    const checkedPersonal = updatePersonalRecord(req.user.id, req.params.id, req.body);
+    if (checkedPersonal.error) return badRequest(res, checkedPersonal.error);
+    if (!checkedPersonal.record) return res.status(404).json({ error: 'Личная статья не найдена' });
+    return res.json({ record: checkedPersonal.record });
   }
   const checked = validateInput(req.body);
   if (checked.error) return badRequest(res, checked.error);
@@ -167,7 +214,10 @@ compendiumRouter.put('/custom/:id', (req, res) => {
 
 compendiumRouter.delete('/custom/:id', (req, res) => {
   if (!canAuthor(req.user.id)) {
-    return res.status(403).json({ error: 'Удалять статьи может только Мастер' });
+    if (!deletePersonalRecord(req.user.id, req.params.id)) {
+      return res.status(404).json({ error: 'Личная статья не найдена' });
+    }
+    return res.json({ ok: true });
   }
   if (!deleteCustomRecord(req.params.id)) {
     return res.status(404).json({ error: 'Статья не найдена' });

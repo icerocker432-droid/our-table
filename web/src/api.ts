@@ -147,6 +147,7 @@ export interface CompendiumOverride {
   damageText: string;
   damageDice: string;
   damageEdited?: boolean;
+  personal?: boolean;
   updatedAt?: string;
 }
 
@@ -157,10 +158,12 @@ export interface CompendiumOverrideInput {
   damageDice?: string;
 }
 
-interface CustomCompendiumData {
+export interface CustomCompendiumData {
   records: CompendiumRecord[];
   overrides: CompendiumOverride[];
   canEdit: boolean;
+  canPublish: boolean;
+  scope: 'shared' | 'personal';
 }
 
 let customCompendiumCache: CustomCompendiumData | null = null;
@@ -172,7 +175,13 @@ let customCompendiumPending: Promise<CustomCompendiumData> | null = null;
  * pages and sheet pickers all see the same records.
  */
 async function ensureCustomCompendium(force = false, strict = false): Promise<CustomCompendiumData> {
-  const empty: CustomCompendiumData = { records: [], overrides: [], canEdit: false };
+  const empty: CustomCompendiumData = {
+    records: [],
+    overrides: [],
+    canEdit: false,
+    canPublish: false,
+    scope: 'shared',
+  };
   if (isLocalMode()) {
     localCompendium.setCustomRecords([]);
     return empty;
@@ -186,6 +195,8 @@ async function ensureCustomCompendium(force = false, strict = false): Promise<Cu
         records: Array.isArray(data.records) ? data.records : [],
         overrides: Array.isArray(data.overrides) ? data.overrides : [],
         canEdit: Boolean(data.canEdit),
+        canPublish: Boolean(data.canPublish),
+        scope: data.scope === 'personal' ? 'personal' : 'shared',
       };
       localCompendium.setCustomRecords(safe.records);
       localCompendium.setCompendiumOverrides(safe.overrides);
