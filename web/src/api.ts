@@ -497,6 +497,44 @@ export const api = {
       return localCompendium.record(category, recordId);
     }),
 
+  files: (): Promise<import('./types').UserFilesData> => request('/files'),
+  uploadFile: async (blob: Blob, name: string): Promise<import('./types').UserFile> => {
+    if (serverMissing()) throw new ApiError(translate('Не указан адрес сервера.'), OFFLINE_STATUS);
+    let response: Response;
+    try {
+      response = await fetch(`${baseUrl()}/files?name=${encodeURIComponent(name)}`, {
+        method: 'POST',
+        credentials: isApp() ? 'omit' : 'same-origin',
+        headers: { ...headersFor(false), 'Content-Type': 'application/octet-stream' },
+        body: blob,
+      });
+    } catch {
+      throw new ApiError(translate('Нет связи с сервером. Проверьте Wi-Fi и адрес сервера.'), OFFLINE_STATUS);
+    }
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new ApiError(data?.error || `Не удалось загрузить файл (${response.status})`, response.status);
+    return data.file;
+  },
+  downloadFile: async (id: string): Promise<Blob> => {
+    if (serverMissing()) throw new ApiError(translate('Не указан адрес сервера.'), OFFLINE_STATUS);
+    let response: Response;
+    try {
+      response = await fetch(`${baseUrl()}/files/${encodeURIComponent(id)}/download`, {
+        credentials: isApp() ? 'omit' : 'same-origin',
+        headers: headersFor(false),
+      });
+    } catch {
+      throw new ApiError(translate('Нет связи с сервером. Проверьте Wi-Fi и адрес сервера.'), OFFLINE_STATUS);
+    }
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw new ApiError(data?.error || `Не удалось скачать файл (${response.status})`, response.status);
+    }
+    return response.blob();
+  },
+  deleteFile: (id: string): Promise<{ ok: true }> =>
+    request(`/files/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
   roll: (formula: string, mode: RollMode = 'normal'): Promise<RollResult> => {
     if (isLocalMode()) {
       try {

@@ -71,6 +71,12 @@ glad of feedback, bug reports and help.
   each new entry and edit separately. Approved changes become shared on the server
   immediately; rejected changes are not offered again until the player edits them. If
   the DM already changed the same article, the conflict never overwrites the DM version.
+- **Generators after sign-in and private files.** The Generators tab is available only to
+  signed-in users: a tavern generator with individually locked fields, character
+  backstories, names from selected cultures or custom samples, an editable newspaper for
+  printing to PDF, and a randomizer with a custom table. Results can be downloaded or
+  saved. In “My files”, both players and the DM can keep their own PDFs and UTF‑8 text
+  files (up to 25 MB, 60 files): listing, downloads and deletion are owner-only.
 - Russian and English interface; Android offline mode for characters and adventures.
 
 ## Support the project

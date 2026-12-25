@@ -148,6 +148,18 @@ CREATE TABLE IF NOT EXISTS compendium_merge_proposals (
 );
 CREATE INDEX IF NOT EXISTS idx_compendium_merge_session ON compendium_merge_proposals(session_id, status);
 CREATE INDEX IF NOT EXISTS idx_compendium_merge_author ON compendium_merge_proposals(session_id, author_id);
+-- Private user documents (PDF and UTF-8 text). Stored as SQLite BLOBs with an
+-- owner on every row; no filesystem paths and no shared read endpoint.
+CREATE TABLE IF NOT EXISTS user_files (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  mime       TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  data       BLOB NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_user_files_owner ON user_files(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_characters_session ON characters(session_id);
 CREATE INDEX IF NOT EXISTS idx_characters_owner ON characters(owner_id);

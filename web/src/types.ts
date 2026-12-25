@@ -392,6 +392,19 @@ export interface CompendiumMergeProposal {
   resolvedAt?: string | null;
 }
 
+export interface UserFile {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  createdAt: string;
+}
+
+export interface UserFilesData {
+  files: UserFile[];
+  limits: { maxBytes: number; maxFiles: number };
+}
+
 export interface CompendiumRecord extends CompendiumSummary {
   descriptionHtml: string;
   /** Machine translation attached by the offline bundle build, if any. */

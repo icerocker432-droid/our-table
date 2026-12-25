@@ -15,6 +15,7 @@ import { charactersRouter } from './routes/characters.mjs';
 import { compendiumRouter, primeCompendium } from './routes/compendium.mjs';
 import { diceRouter } from './routes/dice.mjs';
 import { sessionsRouter } from './routes/sessions.mjs';
+import { filesRouter } from './routes/files.mjs';
 import { attachSocket, disconnectSessionUser } from './socket.mjs';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -65,7 +66,7 @@ app.use((req, res, next) => {
 app.use(attachUser);
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, uptime: Math.round(process.uptime()), version: '1.3.0' });
+  res.json({ ok: true, uptime: Math.round(process.uptime()), version: '1.4.0' });
 });
 
 app.use('/api/auth', rateLimit({ windowMs: 60_000, max: 20 }), authRouter);
@@ -73,6 +74,7 @@ app.use('/api/sessions', sessionsRouter);
 app.use('/api/characters', charactersRouter);
 app.use('/api/compendium', compendiumRouter);
 app.use('/api/dice', diceRouter);
+app.use('/api/files', filesRouter);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Метод не найден' }));
 

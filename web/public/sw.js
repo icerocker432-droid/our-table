@@ -8,7 +8,7 @@
  * Работает только в защищённом контексте: https или localhost. По локальной
  * сети через http:// сервис-воркер браузер не зарегистрирует.
  */
-const VERSION = 'dnd-table-v11';
+const VERSION = 'dnd-table-v12';
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 
