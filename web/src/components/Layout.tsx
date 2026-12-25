@@ -82,6 +82,9 @@ export function Layout() {
           <NavLink to="/generators" className={({ isActive }) => (isActive ? 'is-active' : '')}>
             {t('Генераторы')}
           </NavLink>
+          <NavLink to="/translator" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+            {t('Толмач')}
+          </NavLink>
         </nav>
 
         <div className="topbar__spacer" />

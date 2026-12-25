@@ -16,6 +16,7 @@ import NewCharacter from './pages/NewCharacter';
 import Adventures from './pages/Adventures';
 import AdventureEditor from './pages/AdventureEditor';
 import Generators from './pages/Generators';
+import Translator from './pages/Translator';
 
 function Protected({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -88,6 +89,7 @@ export default function App() {
           <Route path="/compendium/:category" element={<CompendiumList />} />
           <Route path="/compendium/:category/:slug" element={<RecordDetail />} />
           <Route path="/generators" element={<Generators />} />
+          <Route path="/translator" element={<Translator />} />
           <Route path="/characters" element={<Characters />} />
           <Route path="/characters/new" element={<NewCharacter />} />
           <Route path="/characters/:id" element={<CharacterSheetPage />} />
