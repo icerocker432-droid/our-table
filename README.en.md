@@ -25,13 +25,14 @@ glad of feedback, bug reports and help.
 - **Public source code** — this repository. It does not contain the compendium's PNG
   illustrations: source, text, music, build scripts and tests take tens of megabytes
   rather than gigabytes.
-- **No-art builds** — Windows, Linux x86_64/ARM64 and Android. They include the full
-  functionality without compendium illustrations; the GM can upload their own via the
-  article editor.
-- **Artwork edition v1.2.1** is published as a separate large release:
-  [Artwork Edition — Our Table v1.2.1](https://github.com/icerocker432-droid/our-table/releases/tag/artwork-v1.2.1).
+- **No-art builds v1.10.0** — Windows, Linux x86_64/ARM64 and Android. This is the
+  regular top Latest release: [Our Table v1.10.0](https://github.com/icerocker432-droid/our-table/releases/tag/v1.10.0).
+  The builds include the full functionality without compendium illustrations; the GM
+  can upload their own via the article editor.
+- **Artwork edition v1.10.0** is published as a separate large release:
+  [Artwork Edition — Our Table v1.10.0](https://github.com/icerocker432-droid/our-table/releases/tag/artwork-v1.10.0).
   It includes Windows x64, Linux x64/ARM64 and Android with 2,463 illustrations, the same
-  v1.2.1 code and updates through Releases. The artwork pack is licensed separately
+  v1.10.0 code and updates through Releases. The artwork pack is licensed separately
   (see `LICENSE-ART.md`); use the no-art builds above for a smaller download.
 - **iOS** is not supported or built. The web version works in a browser on an iPad or
   iPhone as an ordinary client of the server.
