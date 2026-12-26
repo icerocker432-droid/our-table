@@ -3411,6 +3411,38 @@ button.skill-row__name {
 }
 .story-card p { margin: 0 0 0.7rem; line-height: 1.7; color: var(--text); max-width: 78ch; }
 .story-card__questions { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px dashed var(--border); color: var(--text-dim); font-style: italic; font-size: 0.88rem; }
+.background-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border: 1px solid rgb(217 164 65 / 24%);
+  border-radius: 11px;
+  background: rgb(217 164 65 / 3.5%);
+}
+.background-picker__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.35rem 0.8rem; }
+.background-picker__head strong { display: block; margin-top: 0.15rem; color: var(--text); font-family: var(--font-display); font-size: 1.04rem; }
+.background-search { width: 100%; min-height: 38px; font-size: 0.86rem; }
+.background-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; max-height: 224px; overflow: auto; padding: 0.15rem 0.2rem 0.15rem 0; }
+.background-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-dim);
+  padding: 0.34rem 0.68rem;
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+.background-chip:hover { color: var(--text); border-color: rgb(217 164 65 / 45%); }
+.background-chip.is-active { color: var(--ink, #17130d); background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.story-card__background { display: inline-block; margin: 0.45rem 0 0; padding: 0.25rem 0.55rem; border: 1px solid rgb(217 164 65 / 28%); border-radius: 999px; color: var(--text-dim); font-size: 0.78rem; }
+.story-card__background strong { color: var(--gold-soft); }
+.story-card__mechanics { margin-top: 0.8rem; padding-top: 0.75rem; border-top: 1px dashed var(--border); }
+.story-card__mechanics > div { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+.story-card__mechanics .chip { font-size: 0.76rem; color: var(--text-dim); }
 .name-cultures { display: flex; flex-wrap: wrap; gap: 0.42rem; }
 .name-check {
   display: inline-flex;

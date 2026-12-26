@@ -4,6 +4,8 @@ import { useT } from '../i18n';
 import { useToast } from '../toast';
 import { Button, Tabs, TextArea, TextField } from '../ui';
 import { FilesLibrary } from '../generators/FilesLibrary';
+import { summaries } from '../local/compendium';
+import type { CompendiumSummary } from '../types';
 import {
   NAME_CULTURES,
   RANDOM_TABLES,
@@ -21,6 +23,7 @@ import {
   rollTable,
   tavernText,
   type BackgroundResult,
+  type BackgroundContext,
   type NewspaperIssue,
   type Rng,
 } from '../generators/engine';
@@ -68,6 +71,19 @@ function SaveActions({ name, text, onSave }: { name: string; text: string; onSav
 
 function randomRng(): Rng {
   return rngFromSeed(newSeed());
+}
+
+function backgroundContext(row: CompendiumSummary): BackgroundContext {
+  const param = (label: string) => row.params?.find((item) => item.label === label)?.text ?? '';
+  return {
+    id: row.id,
+    title: row.title,
+    titleEn: row.titleEn,
+    characteristics: param('Характеристики'),
+    feat: param('Черта'),
+    skills: param('Навыки'),
+    tools: param('Инструменты'),
+  };
 }
 
 function TavernGenerator({ onSave }: { onSave: SaveFn }) {
@@ -134,6 +150,42 @@ function TavernGenerator({ onSave }: { onSave: SaveFn }) {
 function BackgroundGenerator({ onSave }: { onSave: SaveFn }) {
   const t = useT();
   const [result, setResult] = useState<BackgroundResult>(() => generateBackground(randomRng()));
+  const [backgrounds, setBackgrounds] = useState<CompendiumSummary[]>([]);
+  const [selectedId, setSelectedId] = useState('');
+  const [query, setQuery] = useState('');
+  const [loadError, setLoadError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        await api.customCompendium(true);
+      } catch {
+        // Local bundled backgrounds are still available if custom ones fail to load.
+      }
+      try {
+        const rows = await summaries('backgrounds');
+        if (cancelled) return;
+        setBackgrounds(rows);
+        const preferred = rows.find((row) => row.title === 'Солдат') ?? rows[0];
+        if (preferred) {
+          setSelectedId(preferred.id);
+          setResult(generateBackground(randomRng(), backgroundContext(preferred)));
+        }
+      } catch (caught) {
+        if (!cancelled) setLoadError(caught instanceof Error ? caught.message : t('Не удалось загрузить предыстории из компендиума'));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+  const selected = backgrounds.find((row) => row.id === selectedId);
+  const search = query.trim().toLocaleLowerCase('ru-RU');
+  const visible = backgrounds.filter((row) => !search || row.title.toLocaleLowerCase('ru-RU').includes(search) || row.titleEn.toLocaleLowerCase('en-US').includes(search));
+  const choose = (row: CompendiumSummary) => {
+    setSelectedId(row.id);
+    setResult(generateBackground(randomRng(), backgroundContext(row)));
+  };
   const text = backgroundText(result);
   return (
     <section className="generator-panel card" data-tool="background">
@@ -141,17 +193,59 @@ function BackgroundGenerator({ onSave }: { onSave: SaveFn }) {
         <div>
           <span className="eyebrow">{t('Новая жизнь для персонажа')}</span>
           <h2>{t('Генератор предысторий')}</h2>
-          <p className="muted small">{t('Оригинальная история из детства, наставника, переломного события и личной цели. Детали можно свободно менять под кампанию.')}</p>
+          <p className="muted small">{t('Выберите предысторию из компендиума — описание, навыки, черта и инструменты будут связаны с выбранной плашкой. Детали можно свободно менять под кампанию.')}</p>
         </div>
-        <Button onClick={() => setResult(generateBackground(randomRng()))}>{t('Другая предыстория')}</Button>
+        <Button onClick={() => { if (selected) setResult(generateBackground(randomRng(), backgroundContext(selected))); }} disabled={!selected}>{t('Другая предыстория')}</Button>
+      </div>
+      <div className="background-picker">
+        <div className="background-picker__head">
+          <div>
+            <span className="eyebrow">{t('Из компендиума · Предыстории')}</span>
+            <strong>{t('Кем был герой до приключений?')}</strong>
+          </div>
+          <span className="faint small">{visible.length} / {backgrounds.length}</span>
+        </div>
+        <input
+          type="search"
+          className="field__input background-search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t('Найти предысторию: солдат, дворянин, моряк…')}
+          aria-label={t('Поиск предыстории в компендиуме')}
+        />
+        {loadError && <div className="notice notice--inline">{loadError}</div>}
+        <div className="background-chips" role="group" aria-label={t('Выбор предыстории из компендиума')}>
+          {visible.map((row) => (
+            <button
+              type="button"
+              key={row.id}
+              className={`background-chip${row.id === selectedId ? ' is-active' : ''}`}
+              aria-pressed={row.id === selectedId}
+              title={row.titleEn || row.title}
+              data-background-chip={row.title}
+              onClick={() => choose(row)}
+            >
+              {row.title}
+            </button>
+          ))}
+          {backgrounds.length === 0 && !loadError && <span className="faint small">{t('Загружаем плашки предысторий…')}</span>}
+          {backgrounds.length > 0 && visible.length === 0 && <span className="faint small">{t('Такой предыстории нет — попробуйте другое название.')}</span>}
+        </div>
       </div>
       <div className="generator-actions">
         <SaveActions name="backstory.md" text={text} onSave={onSave} />
       </div>
       <article className="story-card">
         <span className="eyebrow">{t('Зацепка для героя')}</span>
+        {result.background && <div className="story-card__background">{t('Предыстория')}: <strong>{result.background}</strong></div>}
         <h3>{result.title}</h3>
         {result.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+        {result.details && result.details.length > 0 && (
+          <div className="story-card__mechanics">
+            <span className="eyebrow">{t('Отражено из карточки компендиума')}</span>
+            <div>{result.details.map((detail) => <span className="chip" key={detail}>{detail}</span>)}</div>
+          </div>
+        )}
         <div className="story-card__questions">
           <span>{t('Вопрос мастеру: что в этой истории скрыто и кто сможет подтвердить её правдивость?')}</span>
         </div>
