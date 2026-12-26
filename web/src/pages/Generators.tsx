@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { useT } from '../i18n';
+import { useLang, useT } from '../i18n';
 import { useToast } from '../toast';
 import { Button, Tabs, TextArea, TextField } from '../ui';
 import { FilesLibrary } from '../generators/FilesLibrary';
 import { summaries } from '../local/compendium';
 import type { CompendiumSummary } from '../types';
-import { generateVoiceNames } from '../translator/engine';
+import { generateVoiceNames, nameMeaning } from '../translator/engine';
 import {
   NAME_CULTURES,
   RANDOM_TABLES,
@@ -257,15 +257,24 @@ function BackgroundGenerator({ onSave }: { onSave: SaveFn }) {
 
 function NamesGenerator({ onSave }: { onSave: SaveFn }) {
   const t = useT();
+  const lang = useLang();
   const [selected, setSelected] = useState<string[]>(['north', 'elven', 'dwarven', 'dragonborn']);
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [customSamples, setCustomSamples] = useState('');
   const [includeCustom, setIncludeCustom] = useState(false);
-  const [sections, setSections] = useState<Array<{ label: string; names: string[] }>>([]);
+  const [sections, setSections] = useState<Array<{
+    label: string;
+    names: string[];
+    voice?: string;
+    gender?: 'male' | 'female';
+    custom?: boolean;
+  }>>([]);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState<string[]>(() => {
+  const [saved, setSaved] = useState<Array<{ name: string; voice?: string }>>(() => {
     try {
-      return JSON.parse(window.localStorage.getItem('ourtable.generatedNames.v1') || '[]').slice(0, 20);
+      const raw = JSON.parse(window.localStorage.getItem('ourtable.generatedNames.v2') || window.localStorage.getItem('ourtable.generatedNames.v1') || '[]');
+      if (!Array.isArray(raw)) return [];
+      return raw.map((item) => typeof item === 'string' ? { name: item } : { name: String(item?.name || ''), voice: typeof item?.voice === 'string' ? item.voice : undefined }).filter((item) => item.name).slice(0, 20);
     } catch {
       return [];
     }
@@ -273,7 +282,7 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('ourtable.generatedNames.v1', JSON.stringify(saved));
+      window.localStorage.setItem('ourtable.generatedNames.v2', JSON.stringify(saved));
     } catch {
       // Private-mode storage failure must not break the generator.
     }
@@ -281,9 +290,11 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
 
   const generate = (chosenGender: 'male' | 'female' = gender) => {
     const rng = randomRng();
-    const next = NAME_CULTURES.filter((culture) => selected.includes(culture.key)).map((culture) => ({
-      label: `${t(culture.label)} · ${chosenGender === 'male' ? t('мужские имена') : t('женские имена')}`,
+    const next: Array<{ label: string; names: string[]; voice?: string; gender?: 'male' | 'female'; custom?: boolean }> = NAME_CULTURES.filter((culture) => selected.includes(culture.key)).map((culture) => ({
+      label: culture.label,
+      gender: chosenGender,
       names: generateVoiceNames(culture.voice, chosenGender, 5, rng),
+      voice: culture.voice,
     }));
     if (includeCustom) {
       const samples = customSamples.split(/[,;\n]+/).map((value) => value.trim()).filter((value) => value.length >= 3);
@@ -291,7 +302,7 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
         setError(t('Введите хотя бы одно имя или название длиной от трёх букв.'));
         return;
       }
-      next.push({ label: t('Свой список'), names: generateNames(samples, 5, rng) });
+      next.push({ label: 'custom', names: generateNames(samples, 5, rng), custom: true });
     }
     if (!next.length) {
       setError(t('Выберите хотя бы один народ или свой список.'));
@@ -305,8 +316,12 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
     if (sections.length > 0) generate(next);
   };
 
+  const sectionTitle = (section: { label: string; gender?: 'male' | 'female'; custom?: boolean; voice?: string }) =>
+    section.voice
+      ? `${t(section.label)} · ${section.gender === 'male' ? t('мужские имена') : t('женские имена')}`
+      : section.custom ? t('Свой список') : section.label;
   const text = sections.length
-    ? ['# Сгенерированные имена', '', ...sections.flatMap((section) => [`## ${section.label}`, section.names.map((name) => `- ${name}`).join('\n'), ''])].join('\n')
+    ? ['# Сгенерированные имена', '', ...sections.flatMap((section) => [`## ${sectionTitle(section)}`, section.names.map((name) => section.voice ? `- ${name} — ${nameMeaning(name, section.voice, lang)}` : `- ${name}`).join('\n'), ''])].join('\n')
     : '';
   return (
     <section className="generator-panel card" data-tool="names">
@@ -314,7 +329,7 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
         <div>
           <span className="eyebrow">{t('Имена и названия')}</span>
           <h2>{t('Генератор имён')}</h2>
-          <p className="muted small">{t('Пятьдесят народов. Имена строятся из звуков языка народа — как в «Толмаче»: дварфийские из дварфийской речи, драконьи из драконьей, эльфийские из эльфийской. У каждого народа свои мужские и женские окончания; свой список через запятую тоже работает.')}</p>
+          <p className="muted small">{t('Пятьдесят народов. Имена строятся из звуков языка народа — как в «Толмаче»: дварфийские из дварфийской речи, драконьи из драконьей, эльфийские из эльфийской. У каждого народа свои мужские и женские окончания; свой список через запятую тоже работает. Под каждым именем сразу показано его звучное значение на языке приложения.')}</p>
         </div>
         <Button onClick={() => generate()}>{t('Сгенерировать')}</Button>
       </div>
@@ -349,7 +364,7 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
           onChange={(event) => setCustomSamples(event.target.value)}
           rows={2}
           placeholder={t('Например: Ариана, Борислав, Велеслава')}
-          style={{ flex: '1 1 320px' }}
+          style={{ flex: '0 0 auto' }}
         />
         <label className="tavern-lock" style={{ marginBottom: '.45rem' }}>
           <input type="checkbox" checked={includeCustom} onChange={(event) => setIncludeCustom(event.target.checked)} />
@@ -363,12 +378,12 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
           <div className="name-results">
             {sections.map((section) => (
               <article className="name-result" key={section.label}>
-                <h3 className="eyebrow">{section.label}</h3>
+                <h3 className="eyebrow">{sectionTitle(section)}</h3>
                 <ul>
                   {section.names.map((name) => (
                     <li key={name}>
-                      <span>{name}</span>
-                      <button type="button" title={t('Сохранить имя')} aria-label={`${t('Сохранить имя')}: ${name}`} onClick={() => setSaved((current) => current.includes(name) ? current : [...current, name].slice(0, 20))}>☆</button>
+                      <span className="name-result__text"><span className="name-result__name">{name}</span>{section.voice && <span className="name-result__meaning">{nameMeaning(name, section.voice, lang)}</span>}</span>
+                      <button type="button" title={t('Сохранить имя')} aria-label={`${t('Сохранить имя')}: ${name}`} onClick={() => setSaved((current) => current.some((item) => item.name === name) ? current : [...current, { name, voice: section.voice }].slice(0, 20))}>☆</button>
                     </li>
                   ))}
                 </ul>
@@ -382,7 +397,7 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
           <strong>{t('Сохранённые имена')} <span className="faint small">{saved.length}/20</span></strong>
           {saved.length > 0 && <Button size="sm" variant="ghost" onClick={() => setSaved([])}>{t('Очистить список')}</Button>}
         </div>
-        {saved.length === 0 ? <p className="faint small">{t('Нажмите ☆ рядом с именем, чтобы сохранить его на этом устройстве.')}</p> : <div className="saved-names__list">{saved.map((name) => <span className="chip" key={name}>{name}</span>)}</div>}
+        {saved.length === 0 ? <p className="faint small">{t('Нажмите ☆ рядом с именем, чтобы сохранить его на этом устройстве.')}</p> : <div className="saved-names__list">{saved.map((item) => <span className="chip saved-name-chip" key={item.name}>{item.name}{item.voice && <small> — {nameMeaning(item.name, item.voice, lang)}</small>}</span>)}</div>}
       </div>
       {sections.length === 0 && <p className="faint small" style={{ marginBottom: 0 }}>{t('Выберите наборы и нажмите «Сгенерировать» — результаты появятся здесь.')}</p>}
     </section>
@@ -391,22 +406,29 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
 
 function RandomizerTool({ onSave }: { onSave: SaveFn }) {
   const t = useT();
+  const lang = useLang();
   const [category, setCategory] = useState('trinkets');
   const [custom, setCustom] = useState('');
-  const [current, setCurrent] = useState<{ label: string; value: string } | null>(null);
+  const [current, setCurrent] = useState<{
+    label: string;
+    value: string;
+    racial?: { name: string; voice: string; race: string; gender: 'male' | 'female' };
+  } | null>(null);
   const [history, setHistory] = useState<string[]>([]);
   const [error, setError] = useState('');
   const roll = () => {
     let items: string[] = [];
     let label = '';
     let value = '';
+    let racial: { name: string; voice: string; race: string; gender: 'male' | 'female' } | undefined;
     if (category === 'racialNames') {
       const rng = randomRng();
       const culture = pick(NAME_CULTURES, rng);
       const gender: 'male' | 'female' = rng() < 0.5 ? 'male' : 'female';
       const name = generateVoiceNames(culture.voice, gender, 1, rng)[0];
       label = t('Случайное имя народа');
-      value = `${name} — ${t(culture.label)}, ${gender === 'male' ? t('мужское имя') : t('женское имя')}`;
+      value = `${name} — ${nameMeaning(name, culture.voice, lang)} · ${t(culture.label)}, ${gender === 'male' ? t('мужское имя') : t('женское имя')}`;
+      racial = { name, voice: culture.voice, race: culture.label, gender };
     } else if (category === 'custom') {
       items = parseCustomTable(custom);
       label = t('Своя таблица');
@@ -423,17 +445,20 @@ function RandomizerTool({ onSave }: { onSave: SaveFn }) {
       value = rollTable(items, randomRng());
     }
     setError('');
-    setCurrent({ label, value });
+    setCurrent({ label, value, racial });
     setHistory((existing) => [`${label}: ${value}`, ...existing].slice(0, 7));
   };
-  const text = current ? [`# ${current.label}`, '', current.value, ...(history.length > 1 ? ['', '## История', ...history.slice(1).map((entry) => `- ${entry}`)] : [])].join('\n') : '';
+  const currentValue = current?.racial
+    ? `${current.racial.name} — ${nameMeaning(current.racial.name, current.racial.voice, lang)} · ${t(current.racial.race)}, ${current.racial.gender === 'male' ? t('мужское имя') : t('женское имя')}`
+    : current?.value ?? '';
+  const text = current ? [`# ${current.label}`, '', currentValue, ...(history.length > 1 ? ['', '## История', ...history.slice(1).map((entry) => `- ${entry}`)] : [])].join('\n') : '';
   return (
     <section className="generator-panel card" data-tool="random">
       <div className="generator-panel__head">
         <div>
           <span className="eyebrow">{t('Импровизация за столом')}</span>
           <h2>{t('Рандомизатор')}</h2>
-          <p className="muted small">{t('Случайные вещи, артефакты, находки, события, места, эффекты и имена пятидесяти народов из слогов их языков — или собственная таблица, по одному элементу на строку.')}</p>
+          <p className="muted small">{t('Случайные вещи, артефакты, находки, события, места, эффекты и имена пятидесяти народов из слогов их языков с переводом значения — или собственная таблица, по одному элементу на строку.')}</p>
         </div>
         <Button onClick={roll}>{t('Бросить')}</Button>
       </div>
@@ -462,7 +487,7 @@ function RandomizerTool({ onSave }: { onSave: SaveFn }) {
         <>
           <article className="randomizer-result" aria-live="polite">
             <span className="eyebrow">{current.label}</span>
-            <p>{current.value}</p>
+            <p>{currentValue}</p>
           </article>
           <div className="generator-actions"><SaveActions name="randomizer.md" text={text} onSave={onSave} /></div>
         </>

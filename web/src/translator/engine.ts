@@ -142,6 +142,41 @@ const VOICE_NAME_ENDINGS: Record<string, { male: string[]; female: string[] }> =
   tabaxi: { male: ['r', 'rr', 'k', 'z', 'n'], female: ['a', 'i', 'ra', 'sha', 'ny'] },
 };
 
+/** Poetic meanings of names in each language, shown in the application language. */
+const VOICE_NAME_MEANINGS: Record<string, [string, string][]> = {
+  infernal: [['Пламя договора', 'Flame of the Pact'], ['Тень греха', 'Shadow of Sin'], ['Голос бездны', 'Voice of the Abyss'], ['Уголь клятвы', 'Ember of the Oath'], ['Корона пепла', 'Crown of Ash'], ['Шёпот рогов', 'Whisper of Horns']],
+  abyssal: [['Бездна зовёт', 'The Abyss Calls'], ['Холод бездны', 'Abyssal Cold'], ['Песнь утопленных', 'Song of the Drowned'], ['Голод глубины', 'Hunger of the Deep'], ['Разлом миров', 'Rift Between Worlds'], ['Тьма под волнами', 'Darkness Beneath the Waves']],
+  dwarvish: [['Камень клятвы', 'Stone of the Oath'], ['Молот предков', 'Hammer of Ancestors'], ['Золото глубин', 'Gold of the Depths'], ['Нерушимая дружба', 'Unbroken Friendship'], ['Уголь горна', 'Forge Ember'], ['Корень горы', 'Root of the Mountain']],
+  giant: [['Гроза холмов', 'Storm of the Hills'], ['Голос грома', 'Voice of Thunder'], ['Сила великанов', 'Strength of Giants'], ['Каменный шаг', 'Stone Step'], ['Ветер вершин', 'Wind of the Peaks'], ['Сердце лавины', 'Heart of the Avalanche']],
+  gnomish: [['Искра мысли', 'Spark of Thought'], ['Маленькое чудо', 'Little Wonder'], ['Шестерёнка судьбы', 'Gear of Fate'], ['Смех искр', 'Laughter of Sparks'], ['Тайна механизма', 'Secret of the Mechanism'], ['Быстрый ум', 'Quick Wit']],
+  goblin: [['Острый зуб', 'Sharp Tooth'], ['Хохот в ночи', 'Laughter in the Night'], ['Хитрый план', 'Cunning Plan'], ['Блеск находки', 'Glitter of a Find'], ['Тень под мостом', 'Shadow Under the Bridge'], ['Звон монеты', 'Ring of a Coin']],
+  orc: [['Сила стаи', 'Strength of the Pack'], ['Клык войны', 'Fang of War'], ['Гром барабанов', 'Thunder of Drums'], ['Кровь героев', 'Blood of Heroes'], ['Крепкое плечо', 'Steadfast Shoulder'], ['Пламя битвы', 'Flame of Battle']],
+  primordial: [['Дыхание моря', 'Breath of the Sea'], ['Гнев вулкана', 'Wrath of the Volcano'], ['Песнь ветра', 'Song of the Wind'], ['Камень земли', 'Stone of the Earth'], ['Искра небес', 'Spark of the Heavens'], ['Волна перемен', 'Wave of Change']],
+  elvish: [['Звезда рассвета', 'Star of Dawn'], ['Шёпот листьев', 'Whisper of Leaves'], ['Свет луны', 'Moonlight'], ['Песня ручья', 'Song of the Brook'], ['Тихий ветер', 'Gentle Wind'], ['Серебряный сон', 'Silver Dream']],
+  sylvan: [['Танец листвы', 'Dance of the Leaves'], ['Тропа оленя', 'Path of the Stag'], ['Роса на мху', 'Dew on Moss'], ['Песня чащи', 'Song of the Thicket'], ['Лесной огонёк', 'Forest Spark'], ['Дитя ручья', 'Child of the Stream']],
+  undercommon: [['Тень подземелья', 'Shadow of the Dungeon'], ['Шёпот сталактитов', 'Whisper of Stalactites'], ['Свет грибов', 'Glow of Mushrooms'], ['Тайный ход', 'Secret Passage'], ['Эхо пещер', 'Echo of Caves'], ['Холод камня', 'Cold of Stone']],
+  draconic: [['Пламя дракона', 'Dragon’s Flame'], ['Гроза в небесах', 'Storm in the Skies'], ['Коготь судьбы', 'Claw of Fate'], ['Клятва огня', 'Oath of Fire'], ['Золотая чешуя', 'Golden Scale'], ['Гром крыльев', 'Thunder of Wings']],
+  celestial: [['Свет зари', 'Light of Dawn'], ['Крыло надежды', 'Wing of Hope'], ['Звезда хранителя', 'Star of the Guardian'], ['Песнь небес', 'Song of the Heavens'], ['Луч милосердия', 'Ray of Mercy'], ['Светлый обет', 'Bright Vow']],
+  deep: [['Зов глубин', 'Call of the Depths'], ['Холод безмолвия', 'Cold of Silence'], ['Тень на дне', 'Shadow on the Seafloor'], ['Древняя тайна', 'Ancient Secret'], ['Волна забвения', 'Wave of Oblivion'], ['Шёпот течений', 'Whisper of Currents']],
+  druidic: [['Круг жизни', 'Circle of Life'], ['Шёпот корней', 'Whisper of Roots'], ['Сила дуба', 'Strength of the Oak'], ['Роса рассвета', 'Dawn Dew'], ['Тропа зверя', 'Path of the Beast'], ['Дыхание леса', 'Breath of the Forest']],
+  north: [['Северный ветер', 'Northern Wind'], ['Снежная клятва', 'Snowbound Oath'], ['Свет полярной звезды', 'Light of the North Star'], ['Крепкий лёд', 'Solid Ice'], ['Волчий след', 'Wolf Track'], ['Зимний рассвет', 'Winter Dawn']],
+  south: [['Южное солнце', 'Southern Sun'], ['Золотой песок', 'Golden Sand'], ['Песня оазиса', 'Song of the Oasis'], ['Пряность базара', 'Bazaar Spice'], ['Тёплый ветер', 'Warm Wind'], ['Звёздная ночь', 'Starry Night']],
+  halfling: [['Тёплый очаг', 'Warm Hearth'], ['Добрый урожай', 'Good Harvest'], ['Круглая дверь', 'Round Door'], ['Сладкий пирог', 'Sweet Pie'], ['Уютный вечер', 'Cosy Evening'], ['Смех в саду', 'Laughter in the Garden']],
+  tabaxi: [['Шёлковый шаг', 'Silken Step'], ['Ночная охота', 'Night Hunt'], ['Звонкая песня', 'Clear Song'], ['Гибкая тень', 'Graceful Shadow'], ['Яркая лента', 'Bright Ribbon'], ['Тихие когти', 'Quiet Claws']],
+};
+
+/** The same name always returns the same meaning; language only selects RU or EN. */
+export function nameMeaning(name: string, voice: string, lang: 'ru' | 'en'): string {
+  const meanings = VOICE_NAME_MEANINGS[voice];
+  if (!meanings) return '';
+  let hash = 2166136261;
+  for (const char of `${voice}|${name}`) {
+    hash ^= char.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 16777619);
+  }
+  return meanings[(hash >>> 0) % meanings.length][lang === 'en' ? 1 : 0];
+}
+
 function voiceHash(word: string, voice: string): number {
   let hash = 2166136261;
   for (const char of `${voice}|${word}`) {

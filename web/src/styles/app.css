@@ -3464,6 +3464,7 @@ button.skill-row__name {
   .name-gender__switch { display: flex; width: 100%; }
   .name-gender__switch button { flex: 1; }
 }
+.names-custom .field { flex: 1 1 320px; max-width: 520px; }
 .names-custom .field__input--area { height: 72px; min-height: 72px; }
 .name-check {
   display: inline-flex;
@@ -3484,10 +3485,15 @@ button.skill-row__name {
 .name-result ul { list-style: none; padding: 0; margin: 0; }
 .name-result li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.42rem 0; border-bottom: 1px solid var(--border-soft); font-family: var(--font-display); font-size: 1.08rem; color: var(--text); }
 .name-result li:last-child { border-bottom: 0; }
-.name-result li button { border: 0; background: none; color: var(--gold-soft); cursor: pointer; font-size: 1.05rem; padding: 0 0.2rem; }
+.name-result li button { flex: 0 0 auto; border: 0; background: none; color: var(--gold-soft); cursor: pointer; font-size: 1.05rem; padding: 0 0.2rem; }
+.name-result__text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.name-result__name { font-family: var(--font-display); font-size: 1.08rem; line-height: 1.25; overflow-wrap: anywhere; }
+.name-result__meaning { color: var(--text-dim); font-family: inherit; font-size: 0.74rem; font-style: italic; line-height: 1.35; }
 .saved-names { padding-top: 0.8rem; border-top: 1px solid var(--border-soft); }
 .saved-names p { margin: 0.4rem 0 0; }
 .saved-names__list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
+.saved-names__list .saved-name-chip { white-space: normal; }
+.saved-name-chip small { color: var(--text-faint); font-size: 0.7rem; font-weight: 400; }
 .randomizer-result {
   padding: clamp(1rem, 2.4vw, 1.5rem);
   border: 1px solid rgb(217 164 65 / 32%);
