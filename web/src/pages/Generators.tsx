@@ -6,6 +6,7 @@ import { Button, Tabs, TextArea, TextField } from '../ui';
 import { FilesLibrary } from '../generators/FilesLibrary';
 import { summaries } from '../local/compendium';
 import type { CompendiumSummary } from '../types';
+import { generateVoiceNames } from '../translator/engine';
 import {
   NAME_CULTURES,
   RANDOM_TABLES,
@@ -282,7 +283,7 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
     const rng = randomRng();
     const next = NAME_CULTURES.filter((culture) => selected.includes(culture.key)).map((culture) => ({
       label: `${t(culture.label)} · ${chosenGender === 'male' ? t('мужские имена') : t('женские имена')}`,
-      names: generateNames(culture[chosenGender], 5, rng),
+      names: generateVoiceNames(culture.voice, chosenGender, 5, rng),
     }));
     if (includeCustom) {
       const samples = customSamples.split(/[,;\n]+/).map((value) => value.trim()).filter((value) => value.length >= 3);
@@ -313,7 +314,7 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
         <div>
           <span className="eyebrow">{t('Имена и названия')}</span>
           <h2>{t('Генератор имён')}</h2>
-          <p className="muted small">{t('Двадцать народов, у каждого свои мужские и женские имена. Выберите нужные или вставьте свой список через запятую — генератор соберёт по пять новых имён для каждого набора.')}</p>
+          <p className="muted small">{t('Пятьдесят народов. Имена строятся из звуков языка народа — как в «Толмаче»: дварфийские из дварфийской речи, драконьи из драконьей, эльфийские из эльфийской. У каждого народа свои мужские и женские окончания; свой список через запятую тоже работает.')}</p>
         </div>
         <Button onClick={() => generate()}>{t('Сгенерировать')}</Button>
       </div>
@@ -396,9 +397,17 @@ function RandomizerTool({ onSave }: { onSave: SaveFn }) {
   const [history, setHistory] = useState<string[]>([]);
   const [error, setError] = useState('');
   const roll = () => {
-    let items: string[];
-    let label: string;
-    if (category === 'custom') {
+    let items: string[] = [];
+    let label = '';
+    let value = '';
+    if (category === 'racialNames') {
+      const rng = randomRng();
+      const culture = pick(NAME_CULTURES, rng);
+      const gender: 'male' | 'female' = rng() < 0.5 ? 'male' : 'female';
+      const name = generateVoiceNames(culture.voice, gender, 1, rng)[0];
+      label = t('Случайное имя народа');
+      value = `${name} — ${t(culture.label)}, ${gender === 'male' ? t('мужское имя') : t('женское имя')}`;
+    } else if (category === 'custom') {
       items = parseCustomTable(custom);
       label = t('Своя таблица');
     } else {
@@ -406,11 +415,13 @@ function RandomizerTool({ onSave }: { onSave: SaveFn }) {
       items = table.items;
       label = t(table.label);
     }
-    if (!items.length) {
-      setError(t('Добавьте в свою таблицу хотя бы одну строку.'));
-      return;
+    if (!value) {
+      if (!items.length) {
+        setError(t('Добавьте в свою таблицу хотя бы одну строку.'));
+        return;
+      }
+      value = rollTable(items, randomRng());
     }
-    const value = rollTable(items, randomRng());
     setError('');
     setCurrent({ label, value });
     setHistory((existing) => [`${label}: ${value}`, ...existing].slice(0, 7));
@@ -422,7 +433,7 @@ function RandomizerTool({ onSave }: { onSave: SaveFn }) {
         <div>
           <span className="eyebrow">{t('Импровизация за столом')}</span>
           <h2>{t('Рандомизатор')}</h2>
-          <p className="muted small">{t('Случайные вещи, артефакты, находки, события, места и эффекты — или собственная таблица, по одному элементу на строку.')}</p>
+          <p className="muted small">{t('Случайные вещи, артефакты, находки, события, места, эффекты и имена пятидесяти народов из слогов их языков — или собственная таблица, по одному элементу на строку.')}</p>
         </div>
         <Button onClick={roll}>{t('Бросить')}</Button>
       </div>
@@ -431,6 +442,7 @@ function RandomizerTool({ onSave }: { onSave: SaveFn }) {
           <span className="field__label">{t('Таблица')}</span>
           <select value={category} onChange={(event) => setCategory(event.target.value)}>
             {RANDOM_TABLES.map((table) => <option key={table.key} value={table.key}>{table.icon} {t(table.label)}</option>)}
+            <option value="racialNames">🪶 {t('Случайное имя народа')}</option>
             <option value="custom">{t('Своя таблица')}</option>
           </select>
         </label>

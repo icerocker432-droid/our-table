@@ -102,6 +102,44 @@ const VOICES: Record<string, Voice> = {
     onsets: ['pal', 'gal', 'kal', 'tal', 'zal', 'lal', 'ral', 'sal', 'val', 'thal'],
     vowels: ['a', 'ae', 'oa', 'au', 'ei'], codas: ['l', 'lr', 'lk', 'lb', 'lv', 'ln', ''],
   },
+  north: {
+    onsets: ['al', 'ar', 'ber', 'dar', 'ein', 'ey', 'hal', 'ing', 'mor', 'sig', 'sven', 'tor', 'val', 'ys', 'grim', 'hild', 'rag', 'sten'],
+    vowels: ['a', 'i', 'e', 'o', 'u', 'ei', 'au', 'y'], codas: ['n', 'r', 'l', 'd', 'm', 'th', 'k', ''],
+  },
+  south: {
+    onsets: ['az', 'jah', 'kas', 'mir', 'nar', 'rei', 'sal', 'zar', 'dja', 'sha', 'il', 'fa', 'tam', 'sur', 'hal', 'nis'],
+    vowels: ['a', 'i', 'e', 'u', 'ia', 'ai', 'ua'], codas: ['r', 'n', 'd', 'm', 'l', 's', ''],
+  },
+  halfling: {
+    onsets: ['bri', 'dob', 'fen', 'flo', 'hob', 'lin', 'mal', 'mer', 'pip', 'ros', 'sam', 'til', 'wen', 'yol', 'bel', 'tob'],
+    vowels: ['a', 'e', 'i', 'o', 'u', 'ia', 'io', 'ie'], codas: ['n', 'm', 'l', 'r', 't', 'y', ''],
+  },
+  tabaxi: {
+    onsets: ['mr', 'mur', 'pur', 'ta', 'tik', 'sar', 'sh', 'nya', 'lin', 'kha', 'rra', 'zar', 'mia', 'sir', 'ru', 'tib'],
+    vowels: ['a', 'i', 'e', 'o', 'y', 'ia', 'au', 'ua'], codas: ['rr', 'r', 'n', 's', 'l', ''],
+  },
+};
+
+const VOICE_NAME_ENDINGS: Record<string, { male: string[]; female: string[] }> = {
+  infernal: { male: ['zar', 'rak', 'thar', 'on', 'ax'], female: ['ra', 'zha', 'thra', 'na', 'ea'] },
+  abyssal: { male: ['gor', 'thr', 'ok', 'zh'], female: ['ra', 'tha', 'ua', 'ys'] },
+  dwarvish: { male: ['dur', 'grim', 'rak', 'din', 'rin'], female: ['a', 'dis', 'hild', 'ra', 'wyn'] },
+  giant: { male: ['or', 'ur', 'arr', 'on'], female: ['a', 'ia', 'una', 'ara'] },
+  gnomish: { male: ['ik', 'in', 'y', 'o', 'et'], female: ['i', 'ia', 'y', 'elle', 'ina'] },
+  goblin: { male: ['k', 'g', 'z', 'sk', 'it'], female: ['a', 'i', 'ka', 'zi', 'sha'] },
+  orc: { male: ['ug', 'og', 'ak', 'r', 'zug'], female: ['a', 'ga', 'ura', 'ka', 'sha'] },
+  primordial: { male: ['um', 'ur', 'orr', 'en', 'os'], female: ['a', 'ua', 'ia', 'une', 'essa'] },
+  elvish: { male: ['ion', 'ir', 'ael', 'or', 'il'], female: ['iel', 'wen', 'eth', 'ia', 'riel'] },
+  sylvan: { male: ['il', 'ir', 'an', 'eth', 'or'], female: ['ia', 'iel', 'is', 'ae', 'ys'] },
+  undercommon: { male: ['th', 'z', 'n', 'or', 'ul'], female: ['a', 'ith', 'une', 'yh', 'ara'] },
+  draconic: { male: ['ar', 'or', 'ax', 'us', 'oth'], female: ['a', 'is', 'ys', 'ra', 'essa'] },
+  celestial: { male: ['el', 'on', 'iel', 'ar', 'ael'], female: ['a', 'iel', 'is', 'ae', 'ina'] },
+  deep: { male: ['ul', 'ur', 'og', 'th', 'un'], female: ['a', 'ua', 'i', 'ys', 'eth'] },
+  druidic: { male: ['al', 'or', 'an', 'el', 'ur'], female: ['a', 'ia', 'ae', 'el', 'wen'] },
+  north: { male: ['ar', 'en', 'ik', 'ulf', 'gar'], female: ['a', 'id', 'yn', 'hild', 'run'] },
+  south: { male: ['an', 'ir', 'ad', 'im', 'zar'], female: ['a', 'ra', 'iya', 'ina', 'at'] },
+  halfling: { male: ['o', 'in', 'y', 'er', 'bo'], female: ['a', 'i', 'ie', 'etta', 'ynn'] },
+  tabaxi: { male: ['r', 'rr', 'k', 'z', 'n'], female: ['a', 'i', 'ra', 'sha', 'ny'] },
 };
 
 function voiceHash(word: string, voice: string): number {
@@ -147,6 +185,39 @@ export function translateSound(text: string, target: string, inputLang: InputLan
     const normalised = inputLang === 'ru' ? word.toLocaleLowerCase('ru-RU') : word.toLowerCase();
     return voiceWord(normalised, target, rngFromSeed(voiceHash(normalised, target)));
   });
+}
+
+/**
+ * A personal name built from the same syllable inventory as a Tolmatch voice.
+ * Two or three syllables plus a gendered ending keep names short and name-like.
+ */
+export function generateVoiceName(voice: string, gender: 'male' | 'female', rng: Rng): string {
+  const data = VOICES[voice];
+  const endings = VOICE_NAME_ENDINGS[voice];
+  if (!data || !endings) return '';
+  let candidate = '';
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const syllables = attempt === 0 && rng() < 0.12 ? 3 : 2;
+    let base = '';
+    for (let index = 0; index < syllables; index += 1) {
+      base += pick(data.onsets, rng) + pick(data.vowels, rng);
+      if (index < syllables - 1 && rng() < 0.16) base += pick(data.codas.slice(0, -1), rng);
+    }
+    candidate = `${base}${pick(endings[gender], rng)}`.replace(/'+/g, "'");
+    // Keep names short enough to read aloud at the table. Long syllable
+    // combinations are retried instead of producing unpronounceable strings.
+    if (candidate.length <= 14) break;
+  }
+  return candidate.charAt(0).toUpperCase() + candidate.slice(1);
+}
+
+export function generateVoiceNames(voice: string, gender: 'male' | 'female', count: number, rng: Rng): string[] {
+  const names: string[] = [];
+  for (let attempt = 0; attempt < count * 30 && names.length < count; attempt += 1) {
+    const name = generateVoiceName(voice, gender, rng);
+    if (name && !names.includes(name)) names.push(name);
+  }
+  return names;
 }
 
 interface ScriptDef { map: Record<string, string>; note: string; }
