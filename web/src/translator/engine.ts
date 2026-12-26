@@ -84,6 +84,16 @@ export function scriptGlyphs(target: string, inputLang: InputLang, text: string)
   return [...latinise(text, inputLang)].map((char) => def.map[char] ?? char).join('');
 }
 
+/**
+ * Readable Latin transcription shown under an original script. For English
+ * input it preserves the original spelling; for Russian it romanises the sound.
+ */
+export function transcribe(text: string, inputLang: InputLang): string {
+  if (!text.trim()) return '';
+  if (inputLang === 'en') return text;
+  return latinise(text, 'ru').replace(/(^|[.!?]\s+|\n)([a-z])/g, (_match, lead: string, char: string) => lead + char.toUpperCase());
+}
+
 // A practical, original RU→EN phrasebook for the table. Unknown words are left intact.
 const PHRASES: [string, string][] = [
   ['как тебя зовут', 'What is your name?'], ['меня зовут', 'My name is'], ['добро пожаловать', 'Welcome'],
@@ -187,6 +197,15 @@ export function translate(text: string, targetKey: string, inputLang: InputLang)
   return translateSound(text, target.key, inputLang);
 }
 
-export function translatorText(target: TranslatorTarget, text: string, inputLang: InputLang): string {
-  return [`# Толмач Our Table`, `Исходный язык: ${inputLang === 'ru' ? 'Русский' : 'English'}`, `Направление: ${target.label}`, '', text, '', target.note].join('\n');
+export function translatorText(target: TranslatorTarget, text: string, inputLang: InputLang, transcription?: string): string {
+  return [
+    `# Толмач Our Table`,
+    `Исходный язык: ${inputLang === 'ru' ? 'Русский' : 'English'}`,
+    `Направление: ${target.label}`,
+    '',
+    text,
+    ...(transcription ? ['', '## English transcription', transcription] : []),
+    '',
+    target.note,
+  ].join('\n');
 }

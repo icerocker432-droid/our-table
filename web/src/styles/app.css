@@ -3534,6 +3534,32 @@ button.skill-row__name {
 .translator-direction { color: var(--gold-soft); font-family: ui-monospace, Consolas, monospace; font-size: 0.7rem; letter-spacing: 0.06em; padding: 0.18rem 0.42rem; border: 1px solid rgb(217 164 65 / 23%); border-radius: 5px; }
 .translator-output pre { flex: 1; min-height: 270px; max-height: 430px; overflow: auto; margin: 0; padding: 0.82rem 0.9rem; border: 1px solid rgb(217 164 65 / 24%); border-radius: 10px; background: radial-gradient(circle at 100% 0, rgb(217 164 65 / 8%), transparent 45%), var(--bg-deep); color: var(--text); font-family: var(--font-body, inherit); font-size: 1rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .translator-output.is-glyphs pre { font-family: 'Segoe UI Historic', 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', serif; font-size: clamp(1.15rem, 2.3vw, 1.65rem); line-height: 1.75; letter-spacing: 0.025em; color: var(--gold-soft); }
+.translator-output.is-glyphs pre { flex: 0 0 auto; min-height: 190px; max-height: 300px; }
+.translator-transcription {
+  margin-top: 0.55rem;
+  padding: 0.62rem 0.8rem 0.7rem;
+  border: 1px solid rgb(95 143 216 / 30%);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgb(95 143 216 / 9%), rgb(255 255 255 / 2%));
+}
+.translator-transcription__label {
+  display: block;
+  color: #9fc5ee;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.translator-transcription p {
+  margin: 0.28rem 0 0;
+  color: var(--text);
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .translator-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.5rem; }
 .translator-actions--output { justify-content: flex-start; }
 .translator-footnote { margin: 0; line-height: 1.45; }

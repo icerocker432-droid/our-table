@@ -6,6 +6,7 @@ import { Button, TextArea } from '../ui';
 import {
   THIEF_SIGNS,
   TRANSLATOR_TARGETS,
+  transcribe,
   translate,
   translatorText,
   type InputLang,
@@ -36,7 +37,7 @@ async function copyPlain(text: string): Promise<boolean> {
   return ok;
 }
 
-function glyphCanvas(text: string, title: string): HTMLCanvasElement {
+function glyphCanvas(text: string, transcription: string, title: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
@@ -44,21 +45,30 @@ function glyphCanvas(text: string, title: string): HTMLCanvasElement {
   const padding = 64;
   const titleHeight = 100;
   const font = '44px "Segoe UI Historic", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif';
-  ctx.font = font;
-  const lines: string[] = [];
-  for (const raw of text.split('\n')) {
-    let line = '';
-    for (const char of [...raw]) {
-      if (ctx.measureText(line + char).width > maxWidth && line) {
-        lines.push(line);
-        line = '';
+  const wrap = (value: string, wrapFont: string): string[] => {
+    ctx.font = wrapFont;
+    const wrapped: string[] = [];
+    for (const raw of value.split('\n')) {
+      let line = '';
+      for (const char of [...raw]) {
+        if (ctx.measureText(line + char).width > maxWidth && line) {
+          wrapped.push(line);
+          line = '';
+        }
+        line += char;
       }
-      line += char;
+      wrapped.push(line);
     }
-    lines.push(line);
-  }
+    return wrapped.length ? wrapped : [''];
+  };
+  const lines = wrap(text, font);
+  const transcriptionFont = '26px "Segoe UI", Arial, sans-serif';
+  const transcriptionLines = transcription ? wrap(transcription, transcriptionFont) : [];
   const lineHeight = 66;
-  const height = Math.max(320, padding * 2 + titleHeight + Math.max(1, lines.length) * lineHeight);
+  const glyphBottom = padding + titleHeight + Math.max(1, lines.length) * lineHeight;
+  const translationTop = glyphBottom + 10;
+  const transcriptionHeight = transcription ? 100 + Math.max(1, transcriptionLines.length) * 38 : 0;
+  const height = Math.max(320, (transcription ? translationTop + transcriptionHeight : glyphBottom) + padding);
   canvas.width = maxWidth + padding * 2;
   canvas.height = height;
   ctx.fillStyle = '#101722';
@@ -77,6 +87,20 @@ function glyphCanvas(text: string, title: string): HTMLCanvasElement {
   ctx.fillStyle = '#f2e8d3';
   ctx.font = font;
   lines.forEach((line, index) => ctx.fillText(line, padding, padding + titleHeight + index * lineHeight));
+  if (transcription) {
+    ctx.strokeStyle = 'rgba(217,164,65,0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padding, translationTop);
+    ctx.lineTo(canvas.width - padding, translationTop);
+    ctx.stroke();
+    ctx.fillStyle = '#e8c985';
+    ctx.font = '600 19px "Segoe UI", Arial, sans-serif';
+    ctx.fillText('ENGLISH TRANSCRIPTION', padding, translationTop + 42);
+    ctx.fillStyle = '#d4d9e2';
+    ctx.font = transcriptionFont;
+    transcriptionLines.forEach((line, index) => ctx.fillText(line, padding, translationTop + 90 + index * 38));
+  }
   return canvas;
 }
 
@@ -101,6 +125,10 @@ export default function Translator() {
   const target = TRANSLATOR_TARGETS.find((item) => item.key === targetKey) ?? TRANSLATOR_TARGETS[0];
   const groups = [...new Set(TRANSLATOR_TARGETS.map((item) => item.group))];
   const output = useMemo(() => translate(text, targetKey, inputLang), [text, targetKey, inputLang]);
+  const transcription = useMemo(
+    () => target.kind === 'script' ? transcribe(text, inputLang) : '',
+    [text, inputLang, target.kind],
+  );
 
   const insertSign = (sign: string) => {
     const area = document.getElementById('translator-input') as HTMLTextAreaElement | null;
@@ -119,14 +147,14 @@ export default function Translator() {
 
   const copyTranslation = async () => {
     if (!output) return;
-    const ok = await copyPlain(output);
+    const ok = await copyPlain(transcription ? `${output}\n\nEnglish transcription:\n${transcription}` : output);
     notify(ok ? t('Перевод скопирован') : t('Не удалось скопировать. Выделите текст вручную.'), ok ? 'success' : 'error');
   };
 
   const copyImage = async () => {
     if (!output) return;
     try {
-      const canvas = glyphCanvas(output, target.label);
+      const canvas = glyphCanvas(output, transcription, target.label);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('PNG unavailable');
       try {
@@ -149,7 +177,7 @@ export default function Translator() {
     if (!output) return;
     setBusy(true);
     try {
-      await api.uploadFile(new Blob([translatorText(target, output, inputLang)], { type: 'text/markdown;charset=utf-8' }), 'translator.md');
+      await api.uploadFile(new Blob([translatorText(target, output, inputLang, transcription || undefined)], { type: 'text/markdown;charset=utf-8' }), 'translator.md');
       notify(t('Перевод сохранён в «Мои файлы»: translator.md'), 'success');
     } catch (caught) {
       notify(caught instanceof Error ? caught.message : t('Не удалось сохранить файл'), 'error');
@@ -229,6 +257,12 @@ export default function Translator() {
               <span className="translator-direction">{inputLang === 'ru' ? 'RU' : 'EN'} → {target.kind === 'english' ? 'EN' : target.kind === 'script' ? 'ᚨᛚ' : '✦'}</span>
             </div>
             <pre aria-live="polite" aria-label={t('Результат перевода')}>{output || t('Здесь появится перевод…')}</pre>
+            {target.kind === 'script' && (
+              <div className="translator-transcription" data-transcription>
+                <span className="translator-transcription__label">English transcription</span>
+                <p lang="en" aria-live="polite">{transcription || t('Здесь появится английская транскрипция…')}</p>
+              </div>
+            )}
             <div className="translator-actions translator-actions--output">
               <Button size="sm" onClick={() => void copyTranslation()} disabled={!output}>{t('Скопировать перевод')}</Button>
               {target.kind === 'script' && <Button size="sm" variant="subtle" onClick={() => void copyImage()} disabled={!output}>{t('Скопировать картинку')}</Button>}
@@ -236,7 +270,7 @@ export default function Translator() {
             </div>
           </div>
         </div>
-        {target.kind === 'script' && <p className="faint small translator-footnote">{t('Письмена — оригинальные шифры Our Table, а не каноничные глифы PHB/BGDIA. Для изображения используется установленный системный шрифт; если копирование картинки недоступно, PNG скачается автоматически.')}</p>}
+        {target.kind === 'script' && <p className="faint small translator-footnote">{t('Письмена — оригинальные шифры Our Table, а не каноничные глифы PHB/BGDIA. Под ними показывается English transcription: для русского ввода — латиницей по звучанию, для английского — исходный текст. Это не смысловой перевод. Транскрипция входит в копируемый текст, сохраняемый файл и PNG.')}</p>}
 
         <details className="translator-help">
           <summary>{t('Как пользоваться и что означают режимы')}</summary>
