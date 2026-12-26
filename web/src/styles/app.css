@@ -3444,6 +3444,27 @@ button.skill-row__name {
 .story-card__mechanics > div { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
 .story-card__mechanics .chip { font-size: 0.76rem; color: var(--text-dim); }
 .name-cultures { display: flex; flex-wrap: wrap; gap: 0.42rem; }
+.name-gender {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: rgb(95 143 216 / 5%);
+}
+.name-gender > div:first-child { display: flex; flex-direction: column; gap: 0.18rem; }
+.name-gender__switch { display: inline-flex; gap: 0.28rem; padding: 0.24rem; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-deep); }
+.name-gender__switch button { border: 0; border-radius: 6px; background: transparent; color: var(--text-dim); padding: 0.4rem 0.8rem; font: inherit; font-size: 0.84rem; cursor: pointer; white-space: nowrap; }
+.name-gender__switch button.is-active { color: var(--ink, #17130d); background: var(--gold); font-weight: 700; }
+@media (max-width: 480px) {
+  .name-gender { align-items: stretch; }
+  .name-gender__switch { display: flex; width: 100%; }
+  .name-gender__switch button { flex: 1; }
+}
+.names-custom .field__input--area { height: 72px; min-height: 72px; }
 .name-check {
   display: inline-flex;
   align-items: center;

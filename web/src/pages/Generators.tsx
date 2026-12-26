@@ -256,7 +256,8 @@ function BackgroundGenerator({ onSave }: { onSave: SaveFn }) {
 
 function NamesGenerator({ onSave }: { onSave: SaveFn }) {
   const t = useT();
-  const [selected, setSelected] = useState<string[]>(['north', 'elven', 'dwarven']);
+  const [selected, setSelected] = useState<string[]>(['north', 'elven', 'dwarven', 'dragonborn']);
+  const [gender, setGender] = useState<'male' | 'female'>('male');
   const [customSamples, setCustomSamples] = useState('');
   const [includeCustom, setIncludeCustom] = useState(false);
   const [sections, setSections] = useState<Array<{ label: string; names: string[] }>>([]);
@@ -277,11 +278,11 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
     }
   }, [saved]);
 
-  const generate = () => {
+  const generate = (chosenGender: 'male' | 'female' = gender) => {
     const rng = randomRng();
     const next = NAME_CULTURES.filter((culture) => selected.includes(culture.key)).map((culture) => ({
-      label: t(culture.label),
-      names: generateNames(culture.samples, 5, rng),
+      label: `${t(culture.label)} · ${chosenGender === 'male' ? t('мужские имена') : t('женские имена')}`,
+      names: generateNames(culture[chosenGender], 5, rng),
     }));
     if (includeCustom) {
       const samples = customSamples.split(/[,;\n]+/).map((value) => value.trim()).filter((value) => value.length >= 3);
@@ -298,6 +299,10 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
     setError('');
     setSections(next);
   };
+  const changeGender = (next: 'male' | 'female') => {
+    setGender(next);
+    if (sections.length > 0) generate(next);
+  };
 
   const text = sections.length
     ? ['# Сгенерированные имена', '', ...sections.flatMap((section) => [`## ${section.label}`, section.names.map((name) => `- ${name}`).join('\n'), ''])].join('\n')
@@ -308,9 +313,19 @@ function NamesGenerator({ onSave }: { onSave: SaveFn }) {
         <div>
           <span className="eyebrow">{t('Имена и названия')}</span>
           <h2>{t('Генератор имён')}</h2>
-          <p className="muted small">{t('Выберите культуры или вставьте свой список имён через запятую. Генератор соберёт пять новых сочетаний для каждого выбранного списка.')}</p>
+          <p className="muted small">{t('Двадцать народов, у каждого свои мужские и женские имена. Выберите нужные или вставьте свой список через запятую — генератор соберёт по пять новых имён для каждого набора.')}</p>
         </div>
-        <Button onClick={generate}>{t('Сгенерировать')}</Button>
+        <Button onClick={() => generate()}>{t('Сгенерировать')}</Button>
+      </div>
+      <div className="name-gender">
+        <div>
+          <span className="field__label">{t('Пол имени')}</span>
+          <span className="faint small">{t('Переключение сразу обновит уже сгенерированные списки.')}</span>
+        </div>
+        <div className="name-gender__switch" role="group" aria-label={t('Выберите мужское или женское имя')}>
+          <button type="button" className={gender === 'male' ? 'is-active' : ''} aria-pressed={gender === 'male'} onClick={() => changeGender('male')}>{t('Мужские')}</button>
+          <button type="button" className={gender === 'female' ? 'is-active' : ''} aria-pressed={gender === 'female'} onClick={() => changeGender('female')}>{t('Женские')}</button>
+        </div>
       </div>
       <div className="name-cultures">
         {NAME_CULTURES.map((culture) => (
