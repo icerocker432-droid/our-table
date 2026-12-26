@@ -1,6 +1,6 @@
 {
   "name": "our-table",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "type": "module",
   "description": "Self-hosted virtual tabletop with a realtime table, character sheets and an editable original compendium.",

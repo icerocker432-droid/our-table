@@ -81,7 +81,7 @@ glad of feedback, bug reports and help.
   English input for 13 tabletop dialects and five original letter ciphers, plus an
   English tabletop dictionary, a thieves’ cant sign palette, text/image copying, PNG
   export and saving translations to private files. Original scripts are followed by
-  a separate **English transcription** under the runes; it is included in copied text,
+  a separate **English transcription** showing how to read those runes in the selected dialect; it is included in copied text,
   saved files and PNG images. Dialects and scripts are original
   Our Table implementations, not copied third-party materials.
 - Russian and English interface; Android offline mode for characters and adventures.

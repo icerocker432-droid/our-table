@@ -48,7 +48,7 @@ function ruleReplace(text: string, [from, to]: Rule): string {
 }
 
 function capitaliseSentences(text: string): string {
-  return text.replace(/(^|[.!?—]\s+|\n+)([a-zà-ÿâêîôû']) /g, (_m, lead: string, char: string) => lead + char.toUpperCase() + ' ');
+  return text.replace(/(^|[.!?—]\s+|\n+)([a-zà-ÿâêîôû'])/g, (_m, lead: string, char: string) => lead + char.toUpperCase());
 }
 
 /**
@@ -78,18 +78,39 @@ const SCRIPTS: Record<string, ScriptDef> = {
   'celestial-script': { map: ZIP('ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘqʀsᴛᴜᴠᴡxʏᴢ'.split('')), note: 'Небесные литеры — оригинальный малый капитель.' },
 };
 
+const SCRIPT_DIALECT: Record<string, string> = {
+  'dwarvish-runes': 'dwarvish',
+  'elvish-script': 'elvish',
+  'draconic-script': 'draconic',
+  'infernal-script': 'infernal',
+  'celestial-script': 'celestial',
+};
+
+/** The reading of the runes in the selected dialect, written in Latin letters. */
+export function scriptReading(target: string, inputLang: InputLang, text: string): string {
+  const dialect = SCRIPT_DIALECT[target];
+  return dialect ? translateSound(text, dialect, inputLang) : text;
+}
+
 export function scriptGlyphs(target: string, inputLang: InputLang, text: string): string {
   const def = SCRIPTS[target];
   if (!def) return text;
-  return [...latinise(text, inputLang)].map((char) => def.map[char] ?? char).join('');
+  // Runes spell the dialect's pronunciation. Diacritics in the reading are kept
+  // only in the transcription below; each rune maps to its base Latin letter.
+  const reading = scriptReading(target, inputLang, text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return [...reading].map((char) => def.map[char] ?? char).join('');
 }
 
 /**
  * Readable Latin transcription shown under an original script. For English
  * input it preserves the original spelling; for Russian it romanises the sound.
  */
-export function transcribe(text: string, inputLang: InputLang): string {
+export function transcribe(text: string, inputLang: InputLang, target?: string): string {
   if (!text.trim()) return '';
+  if (target && SCRIPT_DIALECT[target]) return scriptReading(target, inputLang, text);
   if (inputLang === 'en') return text;
   return latinise(text, 'ru').replace(/(^|[.!?]\s+|\n)([a-z])/g, (_match, lead: string, char: string) => lead + char.toUpperCase());
 }

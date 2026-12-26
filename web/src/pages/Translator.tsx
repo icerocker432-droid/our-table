@@ -126,8 +126,8 @@ export default function Translator() {
   const groups = [...new Set(TRANSLATOR_TARGETS.map((item) => item.group))];
   const output = useMemo(() => translate(text, targetKey, inputLang), [text, targetKey, inputLang]);
   const transcription = useMemo(
-    () => target.kind === 'script' ? transcribe(text, inputLang) : '',
-    [text, inputLang, target.kind],
+    () => target.kind === 'script' ? transcribe(text, inputLang, targetKey) : '',
+    [text, inputLang, target.kind, targetKey],
   );
 
   const insertSign = (sign: string) => {
@@ -270,7 +270,7 @@ export default function Translator() {
             </div>
           </div>
         </div>
-        {target.kind === 'script' && <p className="faint small translator-footnote">{t('Письмена — оригинальные шифры Our Table, а не каноничные глифы PHB/BGDIA. Под ними показывается English transcription: для русского ввода — латиницей по звучанию, для английского — исходный текст. Это не смысловой перевод. Транскрипция входит в копируемый текст, сохраняемый файл и PNG.')}</p>}
+        {target.kind === 'script' && <p className="faint small translator-footnote">{t('Письмена — оригинальные шифры Our Table, а не каноничные глифы PHB/BGDIA. English transcription под ними показывает, как читаются руны в выбранном диалекте. Это фонетическая стилизация, а не смысловой перевод. Транскрипция входит в копируемый текст, сохраняемый файл и PNG.')}</p>}
 
         <details className="translator-help">
           <summary>{t('Как пользоваться и что означают режимы')}</summary>
