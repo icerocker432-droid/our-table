@@ -123,10 +123,11 @@ export default function Translator() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const target = TRANSLATOR_TARGETS.find((item) => item.key === targetKey) ?? TRANSLATOR_TARGETS[0];
+  const isGlyphOutput = target.kind === 'sound' || target.kind === 'script';
   const groups = [...new Set(TRANSLATOR_TARGETS.map((item) => item.group))];
   const output = useMemo(() => translate(text, targetKey, inputLang), [text, targetKey, inputLang]);
   const transcription = useMemo(
-    () => target.kind === 'script' ? transcribe(text, inputLang, targetKey) : '',
+    () => isGlyphOutput ? transcribe(text, inputLang, targetKey) : '',
     [text, inputLang, target.kind, targetKey],
   );
 
@@ -251,13 +252,13 @@ export default function Translator() {
               <span className="faint small">{t('Перевод обновляется автоматически')}</span>
             </div>
           </div>
-          <div className={`translator-pane translator-output${target.kind === 'script' ? ' is-glyphs' : ''}`}>
+          <div className={`translator-pane translator-output${isGlyphOutput ? ' is-glyphs' : ''}`}>
             <div className="translator-pane__head">
               <strong>{t('Перевод')} · {t(target.label)}</strong>
-              <span className="translator-direction">{inputLang === 'ru' ? 'RU' : 'EN'} → {target.kind === 'english' ? 'EN' : target.kind === 'script' ? 'ᚨᛚ' : '✦'}</span>
+              <span className="translator-direction">{inputLang === 'ru' ? 'RU' : 'EN'} → {target.kind === 'english' ? 'EN' : isGlyphOutput ? 'ᚨᛚ' : '✦'}</span>
             </div>
             <pre aria-live="polite" aria-label={t('Результат перевода')}>{output || t('Здесь появится перевод…')}</pre>
-            {target.kind === 'script' && (
+            {isGlyphOutput && (
               <div className="translator-transcription" data-transcription>
                 <span className="translator-transcription__label">English transcription</span>
                 <p lang="en" aria-live="polite">{transcription || t('Здесь появится английская транскрипция…')}</p>
@@ -265,21 +266,21 @@ export default function Translator() {
             )}
             <div className="translator-actions translator-actions--output">
               <Button size="sm" onClick={() => void copyTranslation()} disabled={!output}>{t('Скопировать перевод')}</Button>
-              {target.kind === 'script' && <Button size="sm" variant="subtle" onClick={() => void copyImage()} disabled={!output}>{t('Скопировать картинку')}</Button>}
+              {isGlyphOutput && <Button size="sm" variant="subtle" onClick={() => void copyImage()} disabled={!output}>{t('Скопировать картинку')}</Button>}
               <Button size="sm" variant="ghost" onClick={() => void saveFile()} disabled={!output} loading={busy}>{t('Сохранить в Мои файлы')}</Button>
             </div>
           </div>
         </div>
-        {target.kind === 'script' && <p className="faint small translator-footnote">{t('Письмена — оригинальные шифры Our Table, а не каноничные глифы PHB/BGDIA. English transcription под ними показывает, как читаются руны в выбранном диалекте. Это фонетическая стилизация, а не смысловой перевод. Транскрипция входит в копируемый текст, сохраняемый файл и PNG.')}</p>}
+        {isGlyphOutput && <p className="faint small translator-footnote">{target.kind === 'sound' ? t('Слова записаны собственными письменами этого языка. English transcription под ними — чтение этих слов в выбранном говоре. Каждый язык строит слова из своих слогов; это художественная стилизация, а не грамматика D&D и не смысловой перевод.') : t('Письмена — оригинальные шифры Our Table, а не каноничные глифы PHB/BGDIA. English transcription под ними показывает, как читаются руны в выбранном диалекте. Это фонетическая стилизация, а не смысловой перевод. Транскрипция входит в копируемый текст, сохраняемый файл и PNG.')}</p>}
 
         <details className="translator-help">
           <summary>{t('Как пользоваться и что означают режимы')}</summary>
           <div>
-            <p><strong>{t('Обычные языки')}</strong> — {t('фонетическая стилизация: меняют произношение букв и окончаний. Это игровой приём, а не настоящий язык или перевод смысла.')}</p>
+            <p><strong>{t('Обычные языки')}</strong> — {t('каждый говор строит собственные слова из своих слогов: гортанный инфернальный, клацающий гоблинский, певучий эльфийский и другие. Показаны письмена этого языка, под ними — English transcription, то есть как слова читаются. Это художественный вымышленный говор, а не грамматика D&D и не перевод смысла.')}</p>
             <p><strong>{t('Оригинальные письмена')}</strong> — {t('пять собственных буквенных шифров для рукописей, писем и газет. Их можно скопировать текстом или как картинку.')}</p>
             <p><strong>{t('Английский')}</strong> — {t('русский текст переводится по встроенному словарю стола: фразы, классы, оружие, монстры, места и частые команды. Незнакомые слова остаются без изменений. Для английского ввода режим возвращает текст как есть.')}</p>
             <p><strong>{t('Воровской жаргон')}</strong> — {t('оригинальный код из десяти знаков. Нажмите знак, чтобы вставить его в поле ввода; известные слова «уходи», «опасность», «помощь» и другие также заменяются знаком.')}</p>
-            <p>{t('Обратного перевода из вымышленных языков нет. Введённый кириллицей русский текст сначала приблизительно записывается латиницей по звучанию, затем проходит через выбранный диалект.')}</p>
+            <p>{t('Обратного перевода из вымышленных языков нет. Каждый режим заменяет исходное слово словом своего вымышленного говора. Результат детерминирован: одно и то же слово в одном языке читается одинаково.')}</p>
           </div>
         </details>
       </section>

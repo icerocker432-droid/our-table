@@ -77,13 +77,11 @@ glad of feedback, bug reports and help.
   printing to PDF, and a randomizer with a custom table. Results can be downloaded or
   saved. In “My files”, both players and the DM can keep their own PDFs and UTF‑8 text
   files (up to 25 MB, 60 files): listing, downloads and deletion are owner-only.
-- **Tolmatch — D&D translator after sign-in.** A separate tab with live Russian and
-  English input for 13 tabletop dialects and five original letter ciphers, plus an
-  English tabletop dictionary, a thieves’ cant sign palette, text/image copying, PNG
-  export and saving translations to private files. Original scripts are followed by
-  a separate **English transcription** showing how to read those runes in the selected dialect; it is included in copied text,
-  saved files and PNG images. Dialects and scripts are original
-  Our Table implementations, not copied third-party materials.
+- **Tolmatch — D&D translator after sign-in.** Fifteen original fictional vernaculars,
+  including Deep Speech and Druidic: each language builds new words from its own
+  syllables rather than romanising Russian. Five original scripts, English input and
+  a tabletop English dictionary, thieves’ cant. A separate **English transcription**
+  underneath the signs shows how to read them; copy text/PNG and save to private files.
 - Russian and English interface; Android offline mode for characters and adventures.
 
 ## Support the project

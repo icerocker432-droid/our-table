@@ -2,6 +2,8 @@
  * Our Table "Толмач": original phonemic language flavours and original cipher scripts.
  * Nothing here is copied from Tentaculus or the linked tracker translator.
  */
+import { pick, rngFromSeed, type Rng } from '../generators/engine';
+
 export type InputLang = 'ru' | 'en';
 export type TargetKind = 'sound' | 'script' | 'english' | 'thief';
 
@@ -26,45 +28,125 @@ export function latinise(text: string, input: InputLang): string {
   return [...text.toLowerCase()].map((char) => RU[char] ?? char).join('');
 }
 
-type Rule = [string, string];
-const SOUND_RULES: Record<string, Rule[]> = {
-  infernal: [['shch', 'x'], ['zh', 'j'], ['kh', 'ch'], ['th', 'z'], ['ph', 'f'], ['k', 'q'], ['s', 'zz'], ['r', 'rr'], ['v', "v'"], ['x', 'ks']],
-  abyssal: [['shch', 'shkh'], ['zh', 'j'], ['kh', 'hh'], ['th', 'th'], ['a', 'aa'], ['o', 'u'], ['k', 'kk'], ['r', "r'"], ['s', 'z'], ['g', 'gh']],
-  dwarvish: [['shch', 'skh'], ['zh', 'dr'], ['kh', 'kh'], ['th', 'd'], ['w', 'v'], ['a', 'â'], ['o', 'ô'], ['u', 'û'], ['r', 'rr'], ['k', 'k'], ['s', 'z']],
-  giant: [['shch', 'sh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 'thr'], ['a', 'aa'], ['e', 'ei'], ['o', 'ou'], ['u', 'uu'], ['r', 'rr'], ['k', 'kk'], ['d', 'dd']],
-  gnomish: [['shch', 'sh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 't'], ['a', 'ae'], ['e', 'i'], ['o', 'o'], ['u', 'yu'], ['r', 'r'], ['k', 'k'], ['s', 's'], ['z', 'ts']],
-  goblin: [['shch', 'sh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 't'], ['a', 'a'], ['e', 'i'], ['o', 'u'], ['r', 'gh'], ['s', 'z'], ['k', 'g'], ['d', 't']],
-  orc: [['shch', 'sh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 't'], ['a', 'a'], ['e', 'a'], ['o', 'u'], ['r', 'r'], ['h', "'"], ['k', 'k'], ['g', 'g'], ['s', 'sh'], ['w', 'v']],
-  primordial: [['shch', 'shsh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 'th'], ['a', 'â'], ['e', 'ê'], ['i', 'î'], ['o', 'ô'], ['u', 'û'], ['s', 'sh'], ['r', 'r'], ['k', 'k']],
-  elvish: [['shch', 'sh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 'th'], ['a', 'ae'], ['e', 'ë'], ['i', 'i'], ['o', 'o'], ['r', 'ri'], ['l', 'li'], ['k', 'c'], ['b', 'v'], ['w', 'v'], ['s', 's']],
-  sylvan: [['shch', 'sh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 'th'], ['a', 'ao'], ['e', 'e'], ['o', 'oe'], ['u', 'u'], ['l', 'll'], ['s', 'ss'], ['k', 'c'], ['b', 'bb'], ['d', 'dd'], ['r', 'r']],
-  undercommon: [['shch', 'sh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 'th'], ['a', "a'"], ['e', "e'"], ['o', "o'"], ['u', "u'"], ['s', 'ss'], ['g', 'gh'], ['l', 'll'], ['r', 'r'], ['k', 'k']],
-  draconic: [['shch', 'sh'], ['zh', 'zh'], ['kh', 'kh'], ['th', 'z'], ['a', 'ah'], ['e', 'eh'], ['i', 'ih'], ['o', 'oh'], ['u', 'uh'], ['s', 'ss'], ['r', 'rr'], ['g', 'gh'], ['k', 'k']],
-  celestial: [['shch', 'shch'], ['zh', 'zh'], ['kh', 'kh'], ['th', 'th'], ['a', 'á'], ['e', 'é'], ['i', 'í'], ['o', 'ó'], ['u', 'ú'], ['s', 'sh'], ['r', 'r'], ['l', 'l'], ['k', 'c']],
-};
-
-function ruleReplace(text: string, [from, to]: Rule): string {
-  return text.split(from).join(to);
-}
-
-function capitaliseSentences(text: string): string {
-  return text.replace(/(^|[.!?—]\s+|\n+)([a-zà-ÿâêîôû'])/g, (_m, lead: string, char: string) => lead + char.toUpperCase());
+interface Voice {
+  onsets: string[];
+  vowels: string[];
+  codas: string[];
+  glottal?: boolean;
 }
 
 /**
- * Translate letters to a readable, invented pronunciation flavour. It deliberately
- * does not pretend to be a real grammar or natural-language translation.
+ * Fifteen original tabletop vernaculars. A voice does not merely substitute
+ * Latin letters: it rebuilds every source word from its own syllable inventory,
+ * so the result sounds and reads as a different language. These inventories are
+ * original Our Table writing and are not derived from the linked translator.
+ */
+const VOICES: Record<string, Voice> = {
+  infernal: {
+    onsets: ['kh', 'gh', 'zhr', 'thr', 'kr', 'v', 'z', 'dr', 'q', 'gg', 'ch'],
+    vowels: ['a', 'e', 'o', 'u', 'aa', 'ae'], codas: ['kh', 'r', 'z', 'th', 'k', 'dr', ''], glottal: true,
+  },
+  abyssal: {
+    onsets: ['prr', 'grr', 'kr', 'zr', 'vr', 'drr', 'thr', 'brr', 'rr', 'hr'],
+    vowels: ['u', 'ue', 'uu', 'o', 'ae', 'uo'], codas: ['rr', 'h', 'gr', 'r', 'v', 'zh', ''],
+  },
+  dwarvish: {
+    onsets: ['b', 'd', 'g', 'k', 'm', 'n', 'r', 't', 'z', 'br', 'gr', 'dr', 'tr', 'hr'],
+    vowels: ['a', 'u', 'o', 'â', 'û', 'au'], codas: ['k', 'r', 'rr', 'm', 'n', 'd', 'rk', 'rm', ''],
+  },
+  giant: {
+    onsets: ['b', 'g', 'r', 'l', 'm', 'n', 'v', 'dr', 'gr', 'thr', 'orr'],
+    vowels: ['o', 'a', 'u', 'aa', 'ou', 'au'], codas: ['r', 'm', 'n', 'rr', 'l', 'rd', 'm', ''],
+  },
+  gnomish: {
+    onsets: ['p', 'b', 't', 'd', 'k', 'g', 'v', 'z', 'm', 'n', 'l', 's', 'fi', 'zi', 'ri'],
+    vowels: ['i', 'ie', 'ii', 'ia', 'io', 'iu'], codas: ['k', 'v', 'n', 'l', 'y', 's', 't', ''],
+  },
+  goblin: {
+    onsets: ['k', 'p', 't', 'z', 'g', 'rk', 'sk', 'kr', 'zv', 'tk'],
+    vowels: ['a', 'e', 'i', 'oo'], codas: ['k', 'kr', 'kb', 'zv', 'rv', 'g', 'tk', ''],
+  },
+  orc: {
+    onsets: ['g', 'k', 'd', 'z', 'b', 't', 'gr', 'dr', 'zg', 'gg', 'mug'],
+    vowels: ['u', 'o', 'ug', 'uo', 'uu'], codas: ['g', 'k', 'gr', 'gb', 'gv', 'z', ''],
+  },
+  primordial: {
+    onsets: ['pr', 'br', 'kr', 'tr', 'gr', 'dr', 'zr', 'vr', 'mr', 'thr'],
+    vowels: ['u', 'um', 'ur', 'oo', 'ua', 'uo'], codas: ['m', 'rr', 'r', 'n', 'v', 'sh', ''],
+  },
+  elvish: {
+    onsets: ['ph', 'gh', 'th', 'l', 'r', 'sh', 'n', 's', 'v', 'lh', 'fael'],
+    vowels: ['e', 'ae', 'i', 'ie', 'a', 'o', 'ei'], codas: ['r', 'l', 'lh', 'th', 's', 'n', ''],
+  },
+  sylvan: {
+    onsets: ['th', 'sh', 'kh', 'lh', 'r', 'l', 'n', 's', 'h', 'gh', 'sil'],
+    vowels: ['i', 'ie', 'ia', 'ii', 'eo'], codas: ['r', 'th', 'l', 's', 'n', 'h', ''],
+  },
+  undercommon: {
+    onsets: ['ph', 'gh', 'dh', 'th', 'z', 'v', 'r', 'l', 'n', 'bh'],
+    vowels: ['a', 'ae', 'ao', 'o', 'au'], codas: ['h', 'r', 'th', 'bh', 'l', 'gh', ''],
+  },
+  draconic: {
+    onsets: ['zarr', 'gar', 'kar', 'tar', 'zar', 'sar', 'dra', 'rra', 'gra', 'thra', 'skarr'],
+    vowels: ['a', 'ai', 'ae', 'au'], codas: ['rr', 'sr', 'dr', 'sg', 'sv', 'tr', 'sh', ''],
+  },
+  celestial: {
+    onsets: ['p', 'g', 'k', 't', 'z', 'l', 'r', 's', 'v', 'th', 'n', 'ael'],
+    vowels: ['ae', 'a', 'e', 'o', 'ai', 'ei', 'io'], codas: ['l', 'r', 'el', 'ael', 'ol', 'ph', ''],
+  },
+  deep: {
+    onsets: ['pl', 'gr', 'kl', 'tl', 'zu', 'thl', 'gl', 'dr', 'vl', 'bl', 'ur'],
+    vowels: ['u', 'uu', 'ue', 'uo', 'o', 'ua'], codas: ['rr', 'hr', 'gl', 'hb', 'vl', 'thl', ''],
+  },
+  druidic: {
+    onsets: ['pal', 'gal', 'kal', 'tal', 'zal', 'lal', 'ral', 'sal', 'val', 'thal'],
+    vowels: ['a', 'ae', 'oa', 'au', 'ei'], codas: ['l', 'lr', 'lk', 'lb', 'lv', 'ln', ''],
+  },
+};
+
+function voiceHash(word: string, voice: string): number {
+  let hash = 2166136261;
+  for (const char of `${voice}|${word}`) {
+    hash ^= char.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function voiceWord(word: string, voice: string, rng: Rng): string {
+  const source = [...word].filter((char) => /\p{L}/u.test(char)).length;
+  const syllables = Math.max(1, Math.min(4, Math.round(source / 3)));
+  let result = '';
+  let previous = '';
+  for (let index = 0; index < syllables; index += 1) {
+    let syllable = '';
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const data = VOICES[voice];
+      let coda = pick(data.codas, rng);
+      // Closed final syllables are more common than open middle ones.
+      if (index === syllables - 1 && coda === '' && rng() < 0.65) coda = pick(data.codas.slice(0, -1), rng);
+      syllable = pick(data.onsets, rng) + pick(data.vowels, rng) + coda;
+      if (syllable !== previous) break;
+    }
+    previous = syllable;
+    result += syllable;
+    if (VOICES[voice].glottal && index < syllables - 1 && rng() < 0.28) result += "'";
+  }
+  return result;
+}
+
+/**
+ * Translate each source word into a word of the chosen original vernacular.
+ * The result is deterministic for a word and language; punctuation and whitespace
+ * keep their positions. It is a sound/script flavour, not a claim of real D&D
+ * language grammar or a semantic translation.
  */
 export function translateSound(text: string, target: string, inputLang: InputLang): string {
-  const rules = SOUND_RULES[target];
-  if (!rules) return text;
-  const latin = latinise(text, inputLang);
-  let output = latin;
-  for (const rule of rules) output = ruleReplace(output, rule);
-  // A few language-specific word-endings make the short samples more distinctive.
-  const ending: Record<string, string> = { elvish: 'iel', sylvan: 'ath', draconic: 'ss', celestial: 'ah', dwarves: 'dur', dwarvish: 'dur', giant: 'ur', goblin: 'ik', orc: 'ug', undercommon: 'th', infernal: 'z', abyssal: 'th' };
-  if (ending[target]) output = output.replace(/([a-zà-ÿâêîôû']+)([.!?,;:]?)(?=\s|$)/g, (m, word: string, punct: string) => (word.length > 3 ? word + ending[target] + punct : m));
-  return capitaliseSentences(output);
+  if (!VOICES[target]) return text;
+  return text.replace(/\p{L}+(?:['’]\p{L}+)*/gu, (word) => {
+    const normalised = inputLang === 'ru' ? word.toLocaleLowerCase('ru-RU') : word.toLowerCase();
+    return voiceWord(normalised, target, rngFromSeed(voiceHash(normalised, target)));
+  });
 }
 
 interface ScriptDef { map: Record<string, string>; note: string; }
@@ -73,9 +155,9 @@ const ZIP = (glyphs: string[]): Record<string, string> => Object.fromEntries([..
 const SCRIPTS: Record<string, ScriptDef> = {
   'dwarvish-runes': { map: ZIP('ᚨᛒᚲᛞᛖᚠᚷᚺᛁᛃᚲᛚᛗᚾᛟᛈᛩᚱᛊᛏᚢᚡᚹᛪᛃᛎᚦ'.split('')), note: 'Северные руны — оригинальный шифр Our Table.' },
   'elvish-script': { map: ZIP('αβγδεζηθικλμνξοπρστυφχψωϟϡϙ'.split('')), note: 'Плавная вязь — оригинальный буквенный шифр, не письменность эльфов из PHB.' },
-  'draconic-script': { map: ZIP([...'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ'].map((c) => c)), note: 'Угловатые печати — оригинальный шифр на основе кириллицы.' },
+  'draconic-script': { map: ZIP(Array.from({ length: 26 }, (_, index) => String.fromCodePoint(0x12010 + index * 2))), note: 'Клинописные печати — оригинальный шифр Our Table на основе клинописи.' },
   'infernal-script': { map: ZIP([...'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩϘϚ'].map((c) => c)), note: 'Печати договора — оригинальный греческий шифр Our Table.' },
-  'celestial-script': { map: ZIP('ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘqʀsᴛᴜᴠᴡxʏᴢ'.split('')), note: 'Небесные литеры — оригинальный малый капитель.' },
+  'celestial-script': { map: ZIP(Array.from({ length: 26 }, (_, index) => String.fromCodePoint(0x10840 + index))), note: 'Небесные литеры — оригинальный шифр на основе имперско-арамейского письма.' },
 };
 
 const SCRIPT_DIALECT: Record<string, string> = {
@@ -86,31 +168,53 @@ const SCRIPT_DIALECT: Record<string, string> = {
   'celestial-script': 'celestial',
 };
 
+const DIALECT_SCRIPT: Record<string, string> = {
+  infernal: 'infernal-script', abyssal: 'infernal-script',
+  dwarvish: 'dwarvish-runes', giant: 'dwarvish-runes', gnomish: 'dwarvish-runes',
+  goblin: 'dwarvish-runes', orc: 'dwarvish-runes', primordial: 'dwarvish-runes',
+  elvish: 'elvish-script', sylvan: 'elvish-script', undercommon: 'elvish-script',
+  draconic: 'draconic-script', celestial: 'celestial-script',
+  deep: 'infernal-script', druidic: 'elvish-script',
+};
+
 /** The reading of the runes in the selected dialect, written in Latin letters. */
 export function scriptReading(target: string, inputLang: InputLang, text: string): string {
   const dialect = SCRIPT_DIALECT[target];
   return dialect ? translateSound(text, dialect, inputLang) : text;
 }
 
-export function scriptGlyphs(target: string, inputLang: InputLang, text: string): string {
-  const def = SCRIPTS[target];
-  if (!def) return text;
-  // Runes spell the dialect's pronunciation. Diacritics in the reading are kept
-  // only in the transcription below; each rune maps to its base Latin letter.
-  const reading = scriptReading(target, inputLang, text)
+function encodeReading(script: string, reading: string): string {
+  const def = SCRIPTS[script];
+  if (!def) return reading;
+  const base = reading
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
-  return [...reading].map((char) => def.map[char] ?? char).join('');
+  return [...base].map((char) => def.map[char] ?? char).join('');
+}
+
+export function scriptGlyphs(target: string, inputLang: InputLang, text: string): string {
+  if (!SCRIPTS[target]) return text;
+  // Runes spell the dialect's pronunciation. Diacritics in the reading are kept
+  // only in the transcription below; each rune maps to its base Latin letter.
+  return encodeReading(target, scriptReading(target, inputLang, text));
+}
+
+/** A fictional vernacular is written in the script shared by its language family. */
+export function dialectGlyphs(target: string, inputLang: InputLang, text: string): string {
+  const script = DIALECT_SCRIPT[target];
+  if (!script) return translateSound(text, target, inputLang);
+  return encodeReading(script, translateSound(text, target, inputLang));
 }
 
 /**
- * Readable Latin transcription shown under an original script. For English
- * input it preserves the original spelling; for Russian it romanises the sound.
+ * Reading shown under fictional script. Ordinary voices return the words of
+ * their own constructed language; explicit script targets use that script's voice.
  */
 export function transcribe(text: string, inputLang: InputLang, target?: string): string {
   if (!text.trim()) return '';
   if (target && SCRIPT_DIALECT[target]) return scriptReading(target, inputLang, text);
+  if (target && VOICES[target]) return translateSound(text, target, inputLang);
   if (inputLang === 'en') return text;
   return latinise(text, 'ru').replace(/(^|[.!?]\s+|\n)([a-z])/g, (_match, lead: string, char: string) => lead + char.toUpperCase());
 }
@@ -204,7 +308,7 @@ export function translateThief(text: string): string {
 
 export const TRANSLATOR_TARGETS: TranslatorTarget[] = [
   { key: 'english', label: 'Английский (словарь стола)', kind: 'english', group: 'Особые', note: 'Практический русско-английский словарь игровых слов и фраз. Неизвестные слова сохраняются как есть.' },
-  ...([['infernal', 'Инфернальный'], ['abyssal', 'Бездна'], ['dwarvish', 'Дварфийский'], ['giant', 'Великаний'], ['gnomish', 'Гномий'], ['goblin', 'Гоблинский'], ['orc', 'Орочий'], ['primordial', 'Первичный'], ['elvish', 'Эльфийский'], ['sylvan', 'Сильван'], ['undercommon', 'Подземный'], ['draconic', 'Драконий'], ['celestial', 'Небесный']] as [string, string][]).map(([key, label]) => ({ key, label, kind: 'sound' as const, group: 'Обычные языки' as const, note: 'Фонетическая стилизация произношения. Это игровой диалект, а не естественный язык и не перевод смысла.' })),
+  ...([['infernal', 'Инфернальный'], ['abyssal', 'Бездна'], ['dwarvish', 'Дварфийский'], ['giant', 'Великаний'], ['gnomish', 'Гномий'], ['goblin', 'Гоблинский'], ['orc', 'Орочий'], ['primordial', 'Первичный'], ['elvish', 'Эльфийский'], ['sylvan', 'Сильван'], ['undercommon', 'Подземный'], ['draconic', 'Драконий'], ['celestial', 'Небесный'], ['deep', 'Глубинная речь'], ['druidic', 'Друидический']] as [string, string][]).map(([key, label]) => ({ key, label, kind: 'sound' as const, group: 'Обычные языки' as const, note: 'Собственный вымышленный говор: каждое слово строится из слогов этого языка. Это художественная стилизация, а не грамматика D&D и не перевод смысла.' })),
   ...Object.entries(SCRIPTS).map(([key, def]) => ({ key, label: ({ 'dwarvish-runes': 'Дварфийские руны', 'elvish-script': 'Эльфийская вязь', 'draconic-script': 'Драконьи знаки', 'infernal-script': 'Инфернальные печати', 'celestial-script': 'Небесные литеры' } as Record<string, string>)[key], kind: 'script' as const, group: 'Оригинальные письмена' as const, note: def.note })),
   { key: 'thief', label: 'Воровской жаргон', kind: 'thief', group: 'Особые', note: 'Оригинальный код жестов Our Table. Нажимайте на знаки, чтобы вставить их в текст; знакомые слова также заменяются при переводе.' },
 ];
@@ -215,7 +319,7 @@ export function translate(text: string, targetKey: string, inputLang: InputLang)
   if (target.kind === 'english') return translateEnglish(text, inputLang);
   if (target.kind === 'thief') return translateThief(text);
   if (target.kind === 'script') return scriptGlyphs(target.key, inputLang, text);
-  return translateSound(text, target.key, inputLang);
+  return dialectGlyphs(target.key, inputLang, text);
 }
 
 export function translatorText(target: TranslatorTarget, text: string, inputLang: InputLang, transcription?: string): string {
